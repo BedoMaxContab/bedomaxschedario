@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* BedoMaxSchedario 0.3.0 - schedario dei condomini per le postazioni dell'ufficio (Montanari Sicurcalor).
+/* BedoMaxSchedario 0.3.1 - schedario dei condomini per le postazioni dell'ufficio (Montanari Sicurcalor).
    Aspetto: la cassettiera di metallo dell'ufficio, cartelle manila, faldoni (dalla pagina di prova schedario.html).
    Dati: cloud BedoMax. Accesso: QR dell'ufficio "BMCLOUD1|nome|email|password", dispositivo attivo segnato "ufficio". */
 :root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#16191a);--ink:light-dark(#1d2221,#e9ece9);--mute:light-dark(#5e6662,#9aa39f);--line:light-dark(#d9d3c6,#2d3331);--card:light-dark(#fffdf8,#202524);--metal:light-dark(#55645d,#3e4a45);--metal2:light-dark(#6c7c74,#4d5b55);--manila:#e6c47a;--manila2:#d8b062;--red:#c8372d;--ok:#3f7d52;--warn:#c98a12}
@@ -219,7 +219,11 @@ form.nuovo .tutto{grid-column:1/-1}
 <script src="zxing-reader.js"></script>
 <script>
 'use strict';
-const VERSIONE = '0.3.0';
+const VERSIONE = '0.3.1';
+// BEDO 09/12/2026: "serve sempre a tutto schermo". Aperto dall'icona (finestra propria) si allarga da solo a tutto lo schermo;
+// in una scheda normale del browser questi comandi non fanno niente.
+function tuttoSchermo() { try { if (window.outerWidth < screen.availWidth - 8 || window.outerHeight < screen.availHeight - 8) { window.moveTo(screen.availLeft || 0, screen.availTop || 0); window.resizeTo(screen.availWidth, screen.availHeight); } } catch (e) {} }
+tuttoSchermo(); window.addEventListener('load', tuttoSchermo);
 const SUPA = 'https://zpusxsxwccekpkaallou.supabase.co', SUPA_PUB = 'sb_publishable_XdJXou9uRqtTwVOYPnQXIQ_kPAmmIwy', SECCHIO = 'schedario';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
