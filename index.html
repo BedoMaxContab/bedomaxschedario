@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>BedoMaxSchedario</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icona-192.png">
+<meta name="theme-color" content="#55645d">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* BedoMaxSchedario 0.1.0 - schedario dei condomini per le postazioni dell'ufficio (Montanari Sicurcalor).
+   Aspetto: la cassettiera di metallo dell'ufficio, cartelle manila, faldoni (dalla pagina di prova schedario.html).
+   Dati: cloud BedoMax. Accesso: QR dell'ufficio "BMCLOUD1|nome|email|password", dispositivo attivo segnato "ufficio". */
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#16191a);--ink:light-dark(#1d2221,#e9ece9);--mute:light-dark(#5e6662,#9aa39f);--line:light-dark(#d9d3c6,#2d3331);--card:light-dark(#fffdf8,#202524);--metal:light-dark(#55645d,#3e4a45);--metal2:light-dark(#6c7c74,#4d5b55);--manila:#e6c47a;--manila2:#d8b062;--red:#c8372d;--ok:#3f7d52;--warn:#c98a12}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;letter-spacing:.01em;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;min-height:44px;padding:0 14px}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input,select,textarea{border:1px solid var(--line);background:var(--card);border-radius:8px;min-height:44px;padding:8px 10px;font-size:16px;width:100%}
+a{color:inherit}
+[hidden],.hid{display:none!important}
+.muted{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px max(4vw,16px);border-bottom:1px solid var(--line)}
+.top h1{font-size:clamp(28px,4vw,40px)}
+.top .sp{flex:1}
+.cerca{flex:1 1 260px;max-width:420px}
+.stato{font-size:14px;color:var(--mute);width:100%}
+.avviso{width:100%;background:var(--red);color:#fff;border-radius:8px;padding:8px 12px;font-size:15px}
+
+.home{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(18px,3vw,36px);padding:clamp(18px,3vw,32px) max(4vw,16px);max-width:1320px;margin:0 auto}
+@media(max-width:860px){.home{grid-template-columns:minmax(0,1fr)}}
+.mobile{background:linear-gradient(180deg,var(--metal2),var(--metal));border-radius:10px 10px 4px 4px;padding:14px;box-shadow:inset 0 2px 0 rgba(255,255,255,.18),0 18px 0 -10px rgba(0,0,0,.25);position:relative}
+.mobile::after{content:"";position:absolute;left:18px;right:18px;bottom:-12px;height:12px;background:#2c3431;border-radius:0 0 4px 4px}
+.cassetti{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cassetto{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 10px 14px;min-height:118px;border:0;border-radius:5px;background:linear-gradient(180deg,#7d8d85,#64736c);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -3px 0 rgba(0,0,0,.18);color:#1d2221;transition:transform .2s}
+.cassetto:hover{transform:translateY(-2px)}
+.cassetto[aria-expanded=true]{background:linear-gradient(180deg,#93a39b,#76857e);transform:translateY(3px)}
+.etichetta{background:#fbf8f0;border:3px solid #b9c0bb;border-radius:3px;padding:4px 12px;min-width:110px;text-align:center;box-shadow:inset 0 0 0 1px #8e9892}
+.etichetta b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:24px;line-height:1.1;color:#1d2221}
+.etichetta span{font-size:13px;color:#4b524f}
+.maniglia{width:58%;height:12px;border-radius:7px;background:linear-gradient(180deg,#d9dedb,#9aa39f);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.bollino{position:absolute;top:8px;right:8px;background:var(--red);color:#fff;font-weight:600;font-size:13px;border-radius:12px;padding:1px 8px}
+.aperto{margin-top:14px;background:linear-gradient(180deg,#3b4540,#2f3734);border-radius:4px;padding:16px 12px 12px;box-shadow:inset 0 6px 10px rgba(0,0,0,.35)}
+.aperto h2{color:#e9ece9;font-size:20px;margin:0 4px 10px}
+.cartelle{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px 10px}
+.cartella{position:relative;text-align:left;border:0;background:var(--manila);color:#2a2418;border-radius:2px 2px 4px 4px;padding:22px 10px 10px;min-height:86px;box-shadow:0 2px 0 var(--manila2)}
+.cartella::before{content:"";position:absolute;top:-10px;left:8px;width:58%;height:14px;background:var(--manila);border-radius:4px 4px 0 0}
+.cartella b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:19px;line-height:1.1}
+.cartella small{display:block;font-size:13px;color:#5a4d32;margin-top:3px}
+.cartella .bollino{top:-6px;right:-4px}
+.vuoto{color:#c9d0cc;padding:6px}
+
+.registro{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 16px 8px;align-self:start}
+.schede{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 8px}
+.schede button{min-height:38px;font-size:15px}
+.schede button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.righe{list-style:none;margin:0;padding:0}
+.riga{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;padding:11px 2px;border-top:1px solid var(--line);align-items:start}
+.riga .d{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px;color:var(--mute);padding-top:2px}
+.riga .c{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:18px;line-height:1.15;border:0;background:none;padding:0;min-height:0;text-align:left;text-decoration:underline;text-decoration-color:var(--manila2);text-underline-offset:3px}
+.riga .t{font-size:15px;overflow-wrap:anywhere}
+.riga .chi{font-size:13px;color:var(--mute)}
+.riga img{width:52px;height:52px;object-fit:cover;border-radius:4px;display:block;background:var(--line)}
+.timbro{font-size:12px;font-weight:600;border:2px solid currentColor;border-radius:4px;padding:0 6px;white-space:nowrap;display:inline-block;transform:rotate(-2deg)}
+.t-red{color:var(--red)}.t-ok{color:var(--ok)}.t-warn{color:var(--warn)}
+.piu{margin:8px 0;width:100%}
+
+.faldone{max-width:1180px;margin:0 auto;padding:clamp(16px,3vw,30px) max(4vw,16px) 40px}
+.fhead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center}
+.dorso{width:64px;height:150px;background:linear-gradient(90deg,#1f4f7a,#2a6496 40%,#1f4f7a);border-radius:3px;position:relative;box-shadow:3px 3px 0 rgba(0,0,0,.2)}
+.dorso::before{content:"";position:absolute;left:12px;right:12px;top:18px;height:70px;background:#fbf8f0;border-radius:2px}
+.dorso::after{content:"";position:absolute;left:22px;bottom:16px;width:20px;height:20px;border-radius:50%;background:#16384f;box-shadow:inset 0 2px 3px rgba(0,0,0,.5)}
+.fhead h2{font-size:clamp(30px,5vw,48px)}
+.fhead .ind{color:var(--mute);margin-top:4px}
+.fnum{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.fnum span{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:2px 12px;font-size:14px}
+.ftabs{display:flex;gap:4px;margin:24px 0 0;border-bottom:3px solid var(--manila2);flex-wrap:wrap}
+.ftabs button{border-radius:8px 8px 0 0;border-bottom:0;min-height:42px;background:var(--bg)}
+.ftabs button[aria-selected=true]{background:var(--manila);color:#2a2418;border-color:var(--manila2)}
+.fbody{background:var(--card);border:1px solid var(--line);border-top:0;border-radius:0 0 8px 8px;padding:18px}
+@media(max-width:600px){.fhead{grid-template-columns:auto minmax(0,1fr)}.fhead>button{grid-column:1/-1}.dorso{width:44px;height:110px}.dorso::before{left:8px;right:8px;height:50px}.dorso::after{left:12px}}
+.seg{border-left:4px solid var(--manila2);padding:4px 0 4px 14px;margin:0 0 20px}
+.seg header{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.seg h3{font-size:20px}
+.seg ul{margin:6px 0 8px;padding-left:18px}
+.foto{display:flex;gap:8px;flex-wrap:wrap}
+.foto a{display:block;width:130px}
+.foto img{width:130px;height:130px;object-fit:cover;border-radius:4px;display:block;background:var(--line)}
+.foto span{font-size:13px;color:var(--mute);display:block;line-height:1.3;margin-top:3px}
+.doc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 0;border-top:1px solid var(--line)}
+.doc b{font-weight:600}
+.doc .az{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+form.nuovo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px;padding:14px;border:2px dashed var(--line);border-radius:8px}
+form.nuovo label{font-size:14px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+form.nuovo .tutto{grid-column:1/-1}
+@media(max-width:600px){form.nuovo{grid-template-columns:minmax(0,1fr)}}
+.salva{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+.msg{font-size:14px;margin-top:6px}
+
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px;z-index:9}
+.dlg>div{background:var(--card);border-radius:10px;padding:18px;width:min(420px,100%);display:grid;gap:10px}
+
+.accesso{max-width:520px;margin:6vh auto;padding:24px max(4vw,16px);display:grid;gap:14px}
+.accesso h1{font-size:40px}
+.accesso video{width:100%;border-radius:8px;background:#000}
+.accesso .err{color:var(--red);font-weight:600}
+.accesso textarea{min-height:70px;font-size:14px}
+</style>
+</head>
+<body>
+
+<!-- primo accesso -->
+<main id="accesso" class="accesso" hidden>
+<h1>BedoMaxSchedario</h1>
+<p class="muted" style="margin:0">Schedario dei condomini per le postazioni dell'ufficio. Per entrare la prima volta serve il QR dato dall'ufficio per questa postazione.</p>
+<button type="button" class="salva" id="qrVivo">Inquadra il QR</button>
+<video id="qrVideo" playsinline muted hidden></video>
+<label class="muted" style="font-size:14px">Oppure scegli l'immagine del QR
+<input id="qrFile" type="file" accept="image/*"></label>
+<label class="muted" style="font-size:14px">Oppure incolla il testo del QR
+<textarea id="qrTesto" autocomplete="off" spellcheck="false" placeholder="BMCLOUD1|…"></textarea></label>
+<button type="button" id="qrOk">Entra</button>
+<div id="qrStato" class="muted"></div>
+<div id="accErr" class="err" hidden></div>
+</main>
+
+<div id="app" hidden>
+<header class="top">
+<h1>Schedario condomini</h1>
+<input class="cerca" id="cerca" type="search" placeholder="Cerca condominio o via…" aria-label="Cerca condominio" autocomplete="off">
+<span class="sp"></span>
+<button type="button" id="aggiorna">Aggiorna</button>
+<button type="button" id="esci" title="Toglie l'accesso da questa postazione">Esci</button>
+<div class="avviso" id="avviso" hidden></div>
+<div class="stato" id="stato">Apro i cassetti…</div>
+</header>
+
+<main id="home" class="home">
+<section aria-label="Cassettiera">
+<div class="mobile"><div class="cassetti" id="cassetti"></div>
+<div class="aperto hid" id="aperto"><h2 id="apertoTit"></h2><div class="cartelle" id="cartelle"></div></div>
+</div>
+<p class="muted" style="margin:26px 2px 0;font-size:14px">Ogni cartella è il faldone di un condominio: segnalazioni e foto dei tecnici, documenti e scadenze. <button type="button" id="nuovoF" style="min-height:36px;margin-left:6px">+ Nuovo faldone</button></p>
+</section>
+<section class="registro" aria-label="Indice">
+<h2 style="font-size:28px">Indice generale</h2>
+<div class="schede" role="group" aria-label="Filtro">
+<button type="button" data-f="davedere" aria-pressed="true">Da vedere</button>
+<button type="button" data-f="tutte" aria-pressed="false">Tutte</button>
+<button type="button" data-f="scadenze" aria-pressed="false">Scadenze documenti</button>
+</div>
+<ul class="righe" id="righe"></ul>
+<button type="button" class="piu hid" id="piu">Mostra altre</button>
+</section>
+</main>
+
+<main id="fald" class="faldone hid" aria-live="polite">
+<div class="fhead">
+<div class="dorso" aria-hidden="true"></div>
+<div><h2 id="fNome"></h2><div class="ind" id="fInd"></div><div class="fnum" id="fNum"></div></div>
+<button type="button" id="chiudi">← Torna allo schedario</button>
+</div>
+<div class="ftabs" role="tablist">
+<button type="button" role="tab" id="tabS" aria-selected="true">Segnalazioni e foto</button>
+<button type="button" role="tab" id="tabD" aria-selected="false">Documenti e scadenze</button>
+</div>
+<div class="fbody">
+<div id="pS"></div>
+<div id="pD" class="hid">
+<div id="docs"></div>
+<form class="nuovo" id="fDoc">
+<div class="tutto"><h3 style="font-size:20px">Aggiungi un documento</h3></div>
+<label>Tipo<select id="dTipo">
+<option>Certificato VVF / CPI / SCIA antincendio</option><option>INAIL (denuncia, verifica periodica)</option><option>Libretto di impianto</option><option>Dichiarazione di conformita'</option><option>Analisi di combustione / rapporto di efficienza</option><option>Contratto / incarico terzo responsabile</option><option>Verbale / relazione</option><option>Planimetria / schema</option><option>Altro</option>
+</select></label>
+<label>Titolo<input id="dTit" placeholder="es. CPI centrale termica" maxlength="120"></label>
+<label>Data del documento<input id="dData" type="date"></label>
+<label>Scadenza / rinnovo (se c'è)<input id="dScad" type="date"></label>
+<label class="tutto">File (PDF o foto, max 20 MB)<input id="dFile" type="file" accept="application/pdf,image/jpeg,image/png,image/webp"></label>
+<div class="tutto"><button type="submit" class="salva" id="dOk">Metti nel faldone</button><div class="msg" id="dMsg"></div></div>
+</form>
+</div>
+</div>
+</main>
+</div>
+
+<div class="dlg hid" id="dlgF"><div>
+<h3 style="font-size:22px">Nuovo faldone</h3>
+<label class="muted" style="font-size:14px">Nome del condominio o cliente<input id="nfNome" maxlength="80"></label>
+<label class="muted" style="font-size:14px">Indirizzo<input id="nfInd" maxlength="120"></label>
+<div class="msg" id="nfMsg"></div>
+<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" id="nfNo">Annulla</button><button type="button" class="salva" id="nfOk">Crea</button></div>
+</div></div>
+<div class="dlg hid" id="dlgE"><div>
+<h3 style="font-size:22px">Togliere l'accesso da questa postazione?</h3>
+<p class="muted" style="margin:0">Per rientrare servirà di nuovo il QR dell'ufficio.</p>
+<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" id="eNo">Annulla</button><button type="button" class="salva" id="eOk">Esci</button></div>
+</div></div>
+
+<script src="zxing-reader.js"></script>
+<script>
+'use strict';
+const VERSIONE = '0.1.0';
+const SUPA = 'https://zpusxsxwccekpkaallou.supabase.co', SUPA_PUB = 'sb_publishable_XdJXou9uRqtTwVOYPnQXIQ_kPAmmIwy', SECCHIO = 'schedario';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const norm = s => String(s || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\(.*?\)/g, ' ')
+  .replace(/^\s*(SUPERCONDOMINIO|CONDOMINIO|COND\.?|CLIENTE)\s+/, '').replace(/[^A-Z0-9]+/g, ' ').trim();
+const oggiISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const itData = iso => iso && /^\d{4}-\d\d-\d\d/.test(iso) ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : (iso || '');
+const giorni = iso => Math.round((new Date(iso + 'T12:00:00') - new Date(oggiISO() + 'T12:00:00')) / 864e5);
+const mem = {
+  get(k, def) { try { const v = localStorage.getItem('bmschedario:' + k); return v == null ? def : JSON.parse(v); } catch (e) { return def; } },
+  set(k, v) { try { localStorage.setItem('bmschedario:' + k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem('bmschedario:' + k); } catch (e) {} }
+};
+let cfg = mem.get('cfg', null);            // {dispositivo, cloud:{email,pw}}
+let disp = null, faldoni = [], segn = [], docs = [];
+let filtro = 'davedere', quanti = 40, aperto = null, corrente = null;
+const perId = new Map(), firme = new Map();   // faldone per id; percorso -> {url, scade}
+
+/* ---------- cloud BedoMax ---------- */
+function sbAuth(tipo, corpo) {
+  return fetch(SUPA + '/auth/v1/token?grant_type=' + tipo, {method: 'POST', cache: 'no-store', headers: {'apikey': SUPA_PUB, 'Content-Type': 'application/json'}, body: JSON.stringify(corpo)});
+}
+async function sbToken(forza) {
+  let s = mem.get('sess', null);
+  if (!forza && s && s.access && s.scade - 60000 > Date.now()) return s.access;
+  let r = null;
+  if (s && s.refresh && !forza) { try { r = await sbAuth('refresh_token', {refresh_token: s.refresh}); } catch (e) { r = null; } }
+  if (!r || !r.ok) r = await sbAuth('password', {email: cfg.cloud.email, password: cfg.cloud.pw});
+  if (!r.ok) { const er = new Error('accesso ' + r.status); er.accesso = true; throw er; }
+  const j = await r.json();
+  s = {access: j.access_token, refresh: j.refresh_token, scade: Date.now() + (j.expires_in || 3600) * 1000}; mem.set('sess', s);
+  return s.access;
+}
+async function chiama(url, opz, giro) {
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 60000);
+  const tok = await sbToken(!!giro);
+  const h = Object.assign({'apikey': SUPA_PUB, 'Authorization': 'Bearer ' + tok}, opz.headers || {});
+  const r = await fetch(SUPA + url, {method: opz.method || 'GET', cache: 'no-store', signal: ctl.signal, headers: h, body: opz.body}).finally(() => clearTimeout(tm));
+  if (r.status === 401 && !giro) { mem.set('sess', null); return chiama(url, opz, true); }
+  return r;
+}
+async function sb(metodo, percorso, corpo) {
+  const h = {'Content-Type': 'application/json'}; if (metodo !== 'GET') h.Prefer = 'return=representation';
+  const r = await chiama('/rest/v1/' + percorso, {method: metodo, headers: h, body: corpo ? JSON.stringify(corpo) : undefined});
+  if (!r.ok) { let m = '', c = ''; try { const j = await r.json(); m = j.message || j.msg || ''; c = j.code || ''; } catch (e) {} const er = new Error('cloud ' + r.status + (m ? ': ' + m : '')); er.stato = r.status; er.codice = c; throw er; }
+  return r.json();
+}
+async function firma(percorsi) {            // indirizzi a tempo per foto e PDF (lo spazio e' privato)
+  const ora = Date.now(), manca = [...new Set(percorsi)].filter(p => p && !(firme.has(p) && firme.get(p).scade > ora + 60000));
+  if (manca.length) {
+    const r = await chiama('/storage/v1/object/sign/' + SECCHIO, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({expiresIn: 3600, paths: manca})});
+    if (r.ok) for (const x of await r.json()) if (x && x.signedURL && x.path) firme.set(x.path, {url: SUPA + '/storage/v1' + x.signedURL, scade: ora + 3600e3});
+  }
+  return p => (firme.get(p) || {}).url || '';
+}
+async function mettiImmagini(radice) {       // riempie gli <img data-p> dopo aver chiesto gli indirizzi
+  const im = [...radice.querySelectorAll('img[data-p]')]; if (!im.length) return;
+  try { const u = await firma(im.map(i => i.dataset.p)); for (const i of im) { const x = u(i.dataset.p); if (x) { i.src = x; const a = i.closest('a[data-p]'); if (a) a.href = x; } } } catch (e) {}
+}
+
+/* ---------- dati ---------- */
+const avviso = t => { $('avviso').textContent = t || ''; $('avviso').hidden = !t; };
+async function scarica() {
+  if (!cfg) return;
+  $('aggiorna').disabled = true;
+  try {
+    const d = await sb('GET', 'dispositivi?select=id,nome,stato,ufficio');
+    if (!d.length || d[0].stato !== 'attivo') { fuori('Questa postazione non è più autorizzata: chiedi un nuovo QR.'); return; }
+    if (!d[0].ufficio) { fuori('Questo accesso non è di una postazione dell\'ufficio: lo schedario si apre solo dall\'ufficio.'); return; }
+    disp = {id: d[0].id, nome: d[0].nome};
+    const [f, s, ft, dc] = await Promise.all([
+      sb('GET', 'sched_faldoni?select=id,chiave,nome,indirizzo&order=chiave.asc&limit=5000'),
+      sb('GET', 'sched_segnalazioni?select=id,faldone_id,data,tecnico,ts,voci,vista,vista_da&order=ts.desc.nullslast&limit=5000'),
+      sb('GET', 'sched_foto?select=id,segnalazione_id,percorso,didascalia&limit=20000'),
+      sb('GET', 'sched_documenti?tolto=is.false&select=id,faldone_id,tipo,titolo,data_doc,scadenza,percorso,nome_file,messo_da&limit=20000')]);
+    faldoni = f; docs = dc; perId.clear(); for (const x of f) perId.set(x.id, x);
+    const fotoPer = {}; for (const x of ft) (fotoPer[x.segnalazione_id] || (fotoPer[x.segnalazione_id] = [])).push(x);
+    segn = s.map(x => Object.assign(x, {foto: fotoPer[x.id] || [], voci: Array.isArray(x.voci) ? x.voci : []}));
+    avviso('');
+  } catch (e) {
+    if (e.accesso) { fuori('Accesso non riuscito: serve un nuovo QR dall\'ufficio.'); return; }
+    avviso(!navigator.onLine || /Failed to fetch|abort|NetworkError|Load failed/i.test(e.message) ? 'Senza linea: quello che vedi può non essere aggiornato.' : 'Non riesco a leggere lo schedario (' + e.message + ').');
+  } finally { $('aggiorna').disabled = false; }
+  disegna();
+}
+function fuori(msg) { cfg = null; mem.del('cfg'); mem.del('sess'); $('app').hidden = true; $('accesso').hidden = false; $('accErr').textContent = msg || ''; $('accErr').hidden = !msg; }
+
+const testoDi = s => s.voci.map(v => (v.dato && v.dato !== 'altro' ? v.dato + ': ' : '') + v.valore).join(' · ') || s.foto.map(v => 'foto: ' + (v.didascalia || '')).join(' · ');
+const timbro = g => g < 0 ? '<span class="timbro t-red">Scaduto</span>' : g <= 60 ? `<span class="timbro t-warn">Tra ${g} gg</span>` : '<span class="timbro t-ok">In regola</span>';
+const etich = g => g.prima === g.ultima ? g.prima : g.prima + ' – ' + g.ultima;
+
+function disegna() {
+  const dav = segn.filter(s => !s.vista);
+  const perC = {}; for (const s of dav) perC[s.faldone_id] = (perC[s.faldone_id] || 0) + 1;
+  const docC = {}; for (const d of docs) docC[d.faldone_id] = (docC[d.faldone_id] || 0) + 1;
+  const q = norm($('cerca').value);
+  const lista = faldoni.filter(c => !q || c.chiave.includes(q) || norm(c.indirizzo).includes(q));
+  const tot = lista.length, n = Math.min(8, Math.max(1, Math.ceil(tot / 12))), cass = [];
+  let cur = null;
+  for (const c of lista) {
+    const L = c.chiave[0] || '?';
+    if (!cur || (cur.items.length >= tot / n && cur.ultima !== L && cass.length < n)) { cur = {prima: L, ultima: L, items: []}; cass.push(cur); }
+    cur.items.push(c); cur.ultima = L;
+  }
+  if (cass.length > 1 && cass[cass.length - 1].items.length < tot / n / 3) { const z = cass.pop(), p = cass[cass.length - 1]; p.items.push(...z.items); p.ultima = z.ultima; }
+  $('cassetti').innerHTML = cass.length ? cass.map((g, i) => {
+    const dv = g.items.reduce((a, c) => a + (perC[c.id] || 0), 0);
+    return `<button type="button" class="cassetto" data-i="${i}" aria-expanded="${aperto === etich(g)}"><span class="etichetta"><b>${esc(etich(g))}</b><span>${g.items.length} cartelle</span></span><span class="maniglia"></span>${dv ? `<span class="bollino" title="Segnalazioni da vedere">${dv}</span>` : ''}</button>`;
+  }).join('') : `<div class="vuoto">${faldoni.length ? 'Nessun condominio trovato.' : 'Lo schedario è ancora vuoto.'}</div>`;
+  $('cassetti').onclick = e => { const b = e.target.closest('.cassetto'); if (!b) return; const lab = etich(cass[+b.dataset.i]); aperto = aperto === lab ? null : lab; disegna(); if (aperto) $('aperto').scrollIntoView({block: 'nearest', behavior: 'smooth'}); };
+  const g = cass.find(g => etich(g) === aperto) || (q && cass.length === 1 ? cass[0] : null);
+  $('aperto').classList.toggle('hid', !g);
+  if (g) {
+    $('apertoTit').textContent = 'Cassetto ' + etich(g);
+    $('cartelle').innerHTML = g.items.map(c => `<button type="button" class="cartella" data-k="${c.id}"><b>${esc(c.nome)}</b><small>${esc(c.indirizzo || '')}</small><small>${docC[c.id] ? docC[c.id] + ' documenti' : ''}</small>${perC[c.id] ? `<span class="bollino">${perC[c.id]}</span>` : ''}</button>`).join('');
+  }
+  $('stato').textContent = `${faldoni.length} faldoni · ${dav.length} segnalazioni da vedere · ${docs.filter(d => d.scadenza && giorni(d.scadenza) <= 60).length} scadenze entro 60 giorni` + (disp ? ' · postazione ' + disp.nome : '');
+  registro();
+  if (corrente != null) faldone(corrente, true);
+}
+
+function registro() {
+  document.querySelectorAll('.schede button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === filtro)));
+  const ul = $('righe'), nomeF = id => (perId.get(id) || {}).nome || 'faldone ' + id;
+  if (filtro === 'scadenze') {
+    const ds = docs.filter(d => d.scadenza).sort((a, b) => a.scadenza.localeCompare(b.scadenza));
+    ul.innerHTML = ds.length ? ds.map(d => `<li class="riga"><span class="d">${esc(itData(d.scadenza))}</span><span><button type="button" class="c" data-k="${d.faldone_id}" data-tab="d">${esc(nomeF(d.faldone_id))}</button><div class="t">${esc(d.titolo || d.tipo)}</div><div class="chi">${esc(d.tipo)}</div></span><span>${timbro(giorni(d.scadenza))}</span></li>`).join('')
+      : '<li class="riga muted" style="display:block">Nessuna scadenza: aggiungi i documenti nei faldoni con la data di rinnovo.</li>';
+    $('piu').classList.add('hid'); return;
+  }
+  const vis = filtro === 'davedere' ? segn.filter(s => !s.vista) : segn;
+  ul.innerHTML = vis.length ? vis.slice(0, quanti).map(s => { const f = s.foto[0];
+    return `<li class="riga"><span class="d">${esc(itData(s.data))}</span><span><button type="button" class="c" data-k="${s.faldone_id}">${esc(nomeF(s.faldone_id))}</button><div class="t">${esc(testoDi(s))}</div><div class="chi">${esc(s.tecnico)}${s.foto.length ? ' · ' + s.foto.length + ' foto' : ''}${s.vista ? ' · vista da ' + esc(s.vista_da || 'ufficio') : ''}</div></span><span>${f ? `<img data-p="${esc(f.percorso)}" alt="" loading="lazy">` : ''}</span></li>`; }).join('')
+    : `<li class="riga muted" style="display:block">${filtro === 'davedere' ? 'Niente da vedere: tutte le segnalazioni sono state viste.' : 'Ancora nessuna segnalazione dai tecnici.'}</li>`;
+  $('piu').classList.toggle('hid', vis.length <= quanti);
+  mettiImmagini(ul);
+}
+
+function faldone(id, ridisegna) {
+  const c = perId.get(id); if (!c) return;
+  corrente = id;
+  if (!ridisegna) { $('home').classList.add('hid'); $('fald').classList.remove('hid'); try { history.replaceState(null, '', '#f-' + id); } catch (e) {} window.scrollTo(0, 0); $('dMsg').textContent = ''; }
+  $('fNome').textContent = c.nome; $('fInd').textContent = c.indirizzo || 'Indirizzo non scritto';
+  const segs = segn.filter(s => s.faldone_id === id), ds = docs.filter(d => d.faldone_id === id);
+  $('fNum').innerHTML = `<span>${segs.length} segnalazioni</span><span>${segs.reduce((a, s) => a + s.foto.length, 0)} foto</span><span>${ds.length} documenti</span>`;
+  $('pS').innerHTML = segs.length ? segs.map(s => `<article class="seg"><header><h3>${esc(itData(s.data))} · ${esc(s.tecnico)}</h3>${s.vista ? `<span class="timbro t-ok">Vista ${esc(s.vista_da || '')}</span>` : '<span class="timbro t-red">Da vedere</span>'}<button type="button" data-g="${esc(s.id)}" style="min-height:36px;font-size:14px">${s.vista ? 'Rimetti da vedere' : 'Segna come vista'}</button></header>
+<ul>${s.voci.map(v => `<li>${v.dato && v.dato !== 'altro' ? '<b>' + esc(v.dato) + ':</b> ' : ''}${esc(v.valore)}</li>`).join('')}</ul>
+${s.foto.length ? `<div class="foto">${s.foto.map(v => `<a data-p="${esc(v.percorso)}" target="_blank" rel="noopener"><img data-p="${esc(v.percorso)}" alt="${esc(v.didascalia)}" loading="lazy"><span>${esc(v.didascalia)}</span></a>`).join('')}</div>` : ''}</article>`).join('')
+    : '<p class="muted">Nessuna segnalazione dei tecnici per questo condominio. Arrivano qui da sole quando un tecnico scrive o manda una foto dall\'app.</p>';
+  const ord = ds.slice().sort((a, b) => String(a.tipo).localeCompare(String(b.tipo)) || String(b.data_doc || '').localeCompare(String(a.data_doc || '')));
+  $('docs').innerHTML = ord.length ? ord.map(d => `<div class="doc"><div><b>${esc(d.titolo || d.tipo)}</b><div class="muted" style="font-size:14px">${esc(d.tipo)}${d.data_doc ? ' · del ' + esc(itData(d.data_doc)) : ''}${d.scadenza ? ' · scade il ' + esc(itData(d.scadenza)) : ''} · messo da ${esc(d.messo_da || 'ufficio')}</div></div>
+<div class="az">${d.scadenza ? timbro(giorni(d.scadenza)) : ''}<button type="button" data-a="${esc(d.id)}" style="min-height:38px;font-size:14px">Apri</button><button type="button" data-x="${esc(d.id)}" style="min-height:38px;font-size:14px">Togli</button></div></div>`).join('')
+    : '<p class="muted">Nessun documento. Aggiungi qui sotto certificato VVF, INAIL, libretto, contratti: con la scadenza compaiono anche nell\'elenco Scadenze.</p>';
+  mettiImmagini($('pS'));
+}
+function chiudi() { corrente = null; $('fald').classList.add('hid'); $('home').classList.remove('hid'); try { history.replaceState(null, '', location.pathname); } catch (e) {} disegna(); }
+function tab(d) { $('tabS').setAttribute('aria-selected', String(!d)); $('tabD').setAttribute('aria-selected', String(d)); $('pS').classList.toggle('hid', d); $('pD').classList.toggle('hid', !d); }
+
+$('tabS').onclick = () => tab(false); $('tabD').onclick = () => tab(true);
+$('chiudi').onclick = chiudi;
+$('aggiorna').onclick = scarica;
+$('cerca').addEventListener('input', () => { aperto = null; disegna(); });
+document.querySelector('.schede').onclick = e => { const b = e.target.closest('button'); if (!b) return; filtro = b.dataset.f; quanti = 40; disegna(); };
+$('piu').onclick = () => { quanti += 40; disegna(); };
+document.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b && (b.classList.contains('cartella') || b.classList.contains('c'))) { tab(b.dataset.tab === 'd'); faldone(+b.dataset.k); } });
+
+$('pS').addEventListener('click', async e => { const b = e.target.closest('[data-g]'); if (!b) return;
+  const s = segn.find(x => x.id === b.dataset.g); if (!s) return; b.disabled = true;
+  try { const r = await sb('PATCH', 'sched_segnalazioni?id=eq.' + encodeURIComponent(s.id), {vista: !s.vista}); if (r[0]) { s.vista = r[0].vista; s.vista_da = r[0].vista_da; } } catch (err) { b.textContent = 'Non riuscito'; return; }
+  disegna(); });
+let daTogliere = null;
+$('docs').addEventListener('click', async e => {
+  const a = e.target.closest('[data-a]');
+  if (a) { const d = docs.find(x => x.id === a.dataset.a); if (!d) return; const w = window.open('', '_blank'); a.disabled = true;
+    try { const u = await firma([d.percorso]); const x = u(d.percorso); if (x && w) w.location = x; else { if (w) w.close(); a.textContent = 'Non riuscito'; } } catch (err) { if (w) w.close(); a.textContent = 'Non riuscito'; }
+    a.disabled = false; return; }
+  const b = e.target.closest('[data-x]'); if (!b) return;
+  if (daTogliere !== b.dataset.x) { daTogliere = b.dataset.x; b.textContent = 'Sicuro? Tocca ancora'; return; }
+  b.disabled = true;
+  try { await sb('PATCH', 'sched_documenti?id=eq.' + encodeURIComponent(daTogliere), {tolto: true}); docs = docs.filter(x => x.id !== daTogliere); } catch (err) { b.textContent = 'Non riuscito'; b.disabled = false; return; }
+  daTogliere = null; disegna(); });
+
+const nuovoId = () => crypto.randomUUID ? crypto.randomUUID() : ([1e7] + -1e3 + -4e3 + -8e3 + -1e11).replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+$('fDoc').addEventListener('submit', async e => { e.preventDefault(); const m = $('dMsg');
+  const f = $('dFile').files[0]; if (!f) { m.textContent = 'Scegli il file.'; return; }
+  if (f.size > 20 * 1024 * 1024) { m.textContent = 'File troppo grande (max 20 MB).'; return; }
+  const tipo = /\.pdf$/i.test(f.name) ? 'application/pdf' : (/^image\/(jpeg|png|webp)$/.test(f.type) ? f.type : '');
+  if (!tipo) { m.textContent = 'Va bene un PDF o una foto JPG/PNG.'; return; }
+  const est = {'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp'}[tipo], id = nuovoId(), fid = corrente;
+  const percorso = 'documenti/' + fid + '/' + id + '.' + est;
+  $('dOk').disabled = true; m.textContent = 'Carico…';
+  try {
+    const r = await chiama('/storage/v1/object/' + SECCHIO + '/' + percorso, {method: 'POST', headers: {'Content-Type': tipo}, body: f});
+    if (!r.ok) throw new Error('file ' + r.status);
+    const riga = await sb('POST', 'sched_documenti', {id, faldone_id: fid, tipo: $('dTipo').value, titolo: $('dTit').value.trim().slice(0, 120), data_doc: $('dData').value || null, scadenza: $('dScad').value || null, percorso, nome_file: f.name.slice(0, 120)});
+    if (riga[0]) docs.push(riga[0]);
+    $('fDoc').reset(); m.textContent = 'Messo nel faldone.'; disegna();
+  } catch (err) { m.textContent = /413|too large/i.test(err.message) ? 'File troppo grande.' : 'Non riuscito: riprova. (' + err.message + ')'; }
+  $('dOk').disabled = false; });
+
+$('nuovoF').onclick = () => { $('nfMsg').textContent = ''; $('dlgF').classList.remove('hid'); $('nfNome').focus(); };
+$('nfNo').onclick = () => $('dlgF').classList.add('hid');
+$('nfOk').onclick = async () => { const n = $('nfNome').value.trim(), ind = $('nfInd').value.trim(), k = norm(n);
+  if (!n || k.length < 2) { $('nfNome').focus(); return; }
+  const gia = faldoni.find(x => x.chiave === k);
+  if (gia) { $('dlgF').classList.add('hid'); tab(false); faldone(gia.id); return; }
+  $('nfOk').disabled = true;
+  try { const r = await sb('POST', 'sched_faldoni', {chiave: k, nome: n.slice(0, 80), indirizzo: ind.slice(0, 120)});
+    $('dlgF').classList.add('hid'); $('nfNome').value = ''; $('nfInd').value = ''; await scarica(); if (r[0]) { tab(false); faldone(r[0].id); }
+  } catch (err) { $('nfMsg').textContent = err.stato === 409 ? 'Questo faldone c\'è già: premi Aggiorna.' : 'Non riuscito: ' + err.message; }
+  $('nfOk').disabled = false; };
+$('esci').onclick = () => $('dlgE').classList.remove('hid');
+$('eNo').onclick = () => $('dlgE').classList.add('hid');
+$('eOk').onclick = () => { $('dlgE').classList.add('hid'); fuori(''); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('dlgF').classList.add('hid'); $('dlgE').classList.add('hid'); } });
+
+/* ---------- primo accesso (QR dell'ufficio) ---------- */
+function leggiCodice(t) {
+  const p = String(t || '').trim().split('|');
+  if (p.length === 4 && p[0] === 'BMCLOUD1' && p[1].trim() && /@/.test(p[2]) && p[3].trim().length >= 16) return {dispositivo: p[1].trim(), cloud: {email: p[2].trim(), pw: p[3].trim()}};
+  return null;
+}
+const qrStato = t => { $('qrStato').textContent = t || ''; };
+async function entra(testo) {
+  const E = $('accErr'), c = leggiCodice(testo);
+  if (!c) { qrStato(''); E.textContent = 'Questo non è il QR giusto: serve quello dato dall\'ufficio (comincia con BMCLOUD1).'; E.hidden = false; return; }
+  cfg = c; mem.set('sess', null);
+  try { await sbToken(true); } catch (e) { cfg = null; qrStato(''); E.textContent = navigator.onLine ? 'Accesso rifiutato: questo QR non vale più, ne serve uno nuovo.' : 'Serve la linea per il primo accesso.'; E.hidden = false; return; }
+  mem.set('cfg', cfg); E.hidden = true; $('qrTesto').value = ''; $('qrFile').value = ''; parti();
+}
+$('qrOk').onclick = () => entra($('qrTesto').value);
+let motore = null;
+function preparaMotore() {
+  if (!motore) motore = fetch('zxing_reader.wasm').then(r => { if (!r.ok) throw new Error('motore HTTP ' + r.status); return r.arrayBuffer(); })
+    .then(buf => ZXingWASM.prepareZXingModule({overrides: {wasmBinary: buf}, fireImmediately: true})).catch(e => { motore = null; throw e; });
+  return motore;
+}
+const OPZ_QR = {tryHarder: true, formats: ['QRCode'], maxNumberOfSymbols: 2};
+async function leggiTela(tela) {
+  const g = tela.getContext('2d', {willReadFrequently: true});
+  const ris = (await ZXingWASM.readBarcodes(g.getImageData(0, 0, tela.width, tela.height), OPZ_QR)).filter(r => r.isValid);
+  return ris.length ? ris[0].text : null;
+}
+let flusso = null, giroQr = null;
+function fermaVideo() { clearTimeout(giroQr); giroQr = null; if (flusso) flusso.getTracks().forEach(t => t.stop()); flusso = null; $('qrVideo').hidden = true; $('qrVideo').srcObject = null; $('qrVivo').textContent = 'Inquadra il QR'; }
+$('qrVivo').onclick = async () => {
+  const E = $('accErr'); E.hidden = true;
+  if (flusso) { fermaVideo(); qrStato(''); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { qrStato('Qui non c\'è la webcam: scegli l\'immagine del QR o incolla il testo.'); return; }
+  qrStato('Apro la webcam…');
+  try {
+    flusso = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: {ideal: 'environment'}, width: {ideal: 1280}, height: {ideal: 720}}});
+    const v = $('qrVideo'); v.srcObject = flusso; v.hidden = false; await v.play(); $('qrVivo').textContent = 'Chiudi la webcam';
+    await preparaMotore(); qrStato('Inquadra il QR: lo leggo da solo.');
+    const tela = document.createElement('canvas');
+    const giro = async () => {
+      if (!flusso) return;
+      try { if (v.videoWidth) { tela.width = v.videoWidth; tela.height = v.videoHeight; tela.getContext('2d', {willReadFrequently: true}).drawImage(v, 0, 0);
+        const t = await leggiTela(tela); if (t) { fermaVideo(); qrStato('QR letto, entro…'); await entra(t); qrStato(''); return; } } } catch (e) {}
+      giroQr = setTimeout(giro, 250);
+    };
+    giro();
+  } catch (x) { fermaVideo(); qrStato(''); E.textContent = 'Webcam non disponibile: scegli l\'immagine del QR o incolla il testo.'; E.hidden = false; }
+};
+$('qrFile').onchange = async () => {
+  const f = $('qrFile').files[0], E = $('accErr'); if (!f) return; E.hidden = true; qrStato('Leggo il QR…');
+  try { await preparaMotore(); const bmp = await createImageBitmap(f); const tela = document.createElement('canvas'); const k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+    tela.width = Math.round(bmp.width * k); tela.height = Math.round(bmp.height * k); tela.getContext('2d', {willReadFrequently: true}).drawImage(bmp, 0, 0, tela.width, tela.height);
+    const t = await leggiTela(tela); if (t) { qrStato('QR letto, entro…'); await entra(t); qrStato(''); } else { qrStato(''); E.textContent = 'In questa immagine non trovo il QR.'; E.hidden = false; }
+  } catch (x) { qrStato(''); E.textContent = 'Non riesco a leggere l\'immagine.'; E.hidden = false; }
+};
+
+/* ---------- avvio ---------- */
+function parti() {
+  fermaVideo();
+  if (!cfg) { $('app').hidden = true; $('accesso').hidden = false; return; }
+  $('accesso').hidden = true; $('app').hidden = false;
+  scarica().then(() => { const h = location.hash.match(/^#f-(\d+)$/); if (h && perId.has(+h[1])) faldone(+h[1]); });
+}
+setInterval(() => { if (cfg && !document.hidden && !$('dOk').disabled) scarica(); }, 5 * 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && cfg) scarica(); });
+window.addEventListener('online', () => { if (cfg) scarica(); });
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+parti();
+</script>
+</body>
+</html>
