@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* BedoMaxSchedario 0.3.1 - schedario dei condomini per le postazioni dell'ufficio (Montanari Sicurcalor).
+/* BedoMaxSchedario 0.3.2 - schedario dei condomini per le postazioni dell'ufficio (Montanari Sicurcalor).
    Aspetto: la cassettiera di metallo dell'ufficio, cartelle manila, faldoni (dalla pagina di prova schedario.html).
    Dati: cloud BedoMax. Accesso: QR dell'ufficio "BMCLOUD1|nome|email|password", dispositivo attivo segnato "ufficio". */
 :root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#16191a);--ink:light-dark(#1d2221,#e9ece9);--mute:light-dark(#5e6662,#9aa39f);--line:light-dark(#d9d3c6,#2d3331);--card:light-dark(#fffdf8,#202524);--metal:light-dark(#55645d,#3e4a45);--metal2:light-dark(#6c7c74,#4d5b55);--manila:#e6c47a;--manila2:#d8b062;--red:#c8372d;--ok:#3f7d52;--warn:#c98a12}
@@ -219,7 +219,7 @@ form.nuovo .tutto{grid-column:1/-1}
 <script src="zxing-reader.js"></script>
 <script>
 'use strict';
-const VERSIONE = '0.3.1';
+const VERSIONE = '0.3.2';
 // BEDO 09/12/2026: "serve sempre a tutto schermo". Aperto dall'icona (finestra propria) si allarga da solo a tutto lo schermo;
 // in una scheda normale del browser questi comandi non fanno niente.
 function tuttoSchermo() { try { if (window.outerWidth < screen.availWidth - 8 || window.outerHeight < screen.availHeight - 8) { window.moveTo(screen.availLeft || 0, screen.availTop || 0); window.resizeTo(screen.availWidth, screen.availHeight); } } catch (e) {} }
@@ -344,13 +344,17 @@ function formBuono(s) {
 <div class="tutto"><button type="submit" class="salva">Crea il buono</button> <button type="button" data-cb="${esc(s.id)}">Annulla</button><div class="msg"></div></div></form>`;
 }
 function iter(s) {
-  const op = s.stato === 'chiusa' ? [['in_carico|', 'Riapri (torna in carico)']] : [
+  // BEDO 09/12/2026: scelta e "Registra" si vedono SOLO quando c'e' da decidere (nuova o presa in carico). Dopo la scelta spariscono:
+  // resta lo stato scritto e il tasto "Torna alla decisione" (su una chiusa la riapre, e resta scritto nella cronologia).
+  const decide = s.stato === 'nuova' || s.stato === 'in_carico', chiusa = s.stato === 'chiusa';
+  const op = [
     ...(s.stato === 'nuova' ? [['in_carico|', 'Presa in carico']] : []),
     ['avvisato_amm|', 'Avvisato l\'amministratore'], ['prev_da_fare|', 'Preventivo da fare'], ['prev_attesa|', 'Preventivo fatto, in attesa di approvazione'],
     ['pezzo_attesa|', 'Pezzo ordinato, in attesa di esecuzione'], ['chiusa|intervento programmato', 'Intervento programmato (esce dalle segnalazioni)'],
     ['chiusa|risolto', 'Chiudi: risolto'], ['chiusa|non serve fare niente', 'Chiudi: non serve fare niente'], ['chiusa|doppione', 'Chiudi: doppione']];
-  return `<div class="iter"><select aria-label="Passaggio">${op.map(o => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('')}</select><input placeholder="Nota (facoltativa)" maxlength="300" aria-label="Nota"><button type="button" class="salva" data-go="${esc(s.id)}">Registra</button>${s.stato === 'chiusa' ? '' : `<button type="button" data-cb="${esc(s.id)}">Crea buono</button>`}</div>${s.stato === 'chiusa' ? '' : formBuono(s)}${statoBuoni(s)}`
-    + (s.passi.length ? `<ol class="crono">${s.passi.map(p => `<li><b>${esc(p.stato === 'chiusa' ? 'Chiusa: ' + p.esito : STATI[p.stato] || p.stato)}</b> · ${esc(oraIt(p.quando))} · ${esc(p.chi || 'ufficio')}${p.nota ? ' · ' + esc(p.nota) : ''}</li>`).join('')}</ol>` : '');
+  return (decide ? '' : `<div class="iter"><button type="button" data-td="${esc(s.id)}"${chiusa ? ' data-riapri="1"' : ''}>Torna alla decisione</button></div>`)
+    + (chiusa ? '' : `<div class="iter${decide ? '' : ' hid'}"><select aria-label="Passaggio">${op.map(o => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('')}</select><input placeholder="Nota (facoltativa)" maxlength="300" aria-label="Nota"><button type="button" class="salva" data-go="${esc(s.id)}">Registra</button><button type="button" data-cb="${esc(s.id)}">Crea buono</button></div>${formBuono(s)}`) + statoBuoni(s)
+    + (s.passi.length ? `<ol class="crono">${s.passi.map((p, i) => `<li><b>${esc(p.stato === 'chiusa' ? 'Chiusa: ' + p.esito : p.stato === 'in_carico' && i && s.passi[i - 1].stato === 'chiusa' ? 'Riaperta: torna alla decisione' : STATI[p.stato] || p.stato)}</b> · ${esc(oraIt(p.quando))} · ${esc(p.chi || 'ufficio')}${p.nota ? ' · ' + esc(p.nota) : ''}</li>`).join('')}</ol>` : '');
 }
 
 function disegna() {
@@ -434,6 +438,11 @@ $('pS').addEventListener('click', async e => { const b = e.target.closest('[data
   const box = b.closest('.iter'), v = box.querySelector('select').value.split('|'), nota = box.querySelector('input').value.trim().slice(0, 300);
   b.disabled = true;
   try { await sb('POST', 'sched_passaggi', {segnalazione_id: b.dataset.go, stato: v[0], esito: v[1] || '', nota}); } catch (err) { b.textContent = 'Non riuscito'; b.disabled = false; return; }
+  await scarica(); });
+$('pS').addEventListener('click', async e => { const b = e.target.closest('[data-td]'); if (!b) return;
+  if (!b.dataset.riapri) { const riga = b.closest('.iter').nextElementSibling; if (riga) riga.classList.remove('hid'); b.closest('.iter').classList.add('hid'); return; }
+  b.disabled = true;
+  try { await sb('POST', 'sched_passaggi', {segnalazione_id: b.dataset.td, stato: 'in_carico', esito: '', nota: ''}); } catch (err) { b.textContent = 'Non riuscito'; b.disabled = false; return; }
   await scarica(); });
 $('pS').addEventListener('click', e => { const b = e.target.closest('[data-cb]'); if (!b) return;
   const f = $('pS').querySelector('form[data-bf="' + b.dataset.cb + '"]'); if (f) f.classList.toggle('hid'); });
