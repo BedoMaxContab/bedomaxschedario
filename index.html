@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* BedoMaxSchedario 0.2.0 - schedario dei condomini per le postazioni dell'ufficio (Montanari Sicurcalor).
+/* BedoMaxSchedario 0.3.0 - schedario dei condomini per le postazioni dell'ufficio (Montanari Sicurcalor).
    Aspetto: la cassettiera di metallo dell'ufficio, cartelle manila, faldoni (dalla pagina di prova schedario.html).
    Dati: cloud BedoMax. Accesso: QR dell'ufficio "BMCLOUD1|nome|email|password", dispositivo attivo segnato "ufficio". */
 :root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#16191a);--ink:light-dark(#1d2221,#e9ece9);--mute:light-dark(#5e6662,#9aa39f);--line:light-dark(#d9d3c6,#2d3331);--card:light-dark(#fffdf8,#202524);--metal:light-dark(#55645d,#3e4a45);--metal2:light-dark(#6c7c74,#4d5b55);--manila:#e6c47a;--manila2:#d8b062;--red:#c8372d;--ok:#3f7d52;--warn:#c98a12}
@@ -79,6 +79,9 @@ a{color:inherit}
 .crono{list-style:none;margin:8px 0 0;padding:0;font-size:14px;color:var(--mute)}
 .crono li{padding:3px 0;border-top:1px dotted var(--line)}
 .crono b{color:var(--ink);font-weight:600}
+.statoB{font-size:14px;margin:8px 0 0}
+.seg form.nuovo{margin-top:8px}
+.seg form.nuovo textarea{min-height:90px}
 
 .faldone{max-width:1180px;margin:0 auto;padding:clamp(16px,3vw,30px) max(4vw,16px) 40px}
 .fhead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center}
@@ -216,7 +219,7 @@ form.nuovo .tutto{grid-column:1/-1}
 <script src="zxing-reader.js"></script>
 <script>
 'use strict';
-const VERSIONE = '0.2.0';
+const VERSIONE = '0.3.0';
 const SUPA = 'https://zpusxsxwccekpkaallou.supabase.co', SUPA_PUB = 'sb_publishable_XdJXou9uRqtTwVOYPnQXIQ_kPAmmIwy', SECCHIO = 'schedario';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -231,7 +234,7 @@ const mem = {
   del(k) { try { localStorage.removeItem('bmschedario:' + k); } catch (e) {} }
 };
 let cfg = mem.get('cfg', null);            // {dispositivo, cloud:{email,pw}}
-let disp = null, faldoni = [], segn = [], docs = [];
+let disp = null, faldoni = [], segn = [], docs = [], tecnici = [];
 let filtro = 'nuove', quanti = 40, aperto = null, corrente = null;
 const perId = new Map(), firme = new Map();   // faldone per id; percorso -> {url, scade}
 
@@ -287,16 +290,20 @@ async function scarica() {
     if (!d.length || d[0].stato !== 'attivo') { fuori('Questa postazione non è più autorizzata: chiedi un nuovo QR.'); return; }
     if (!d[0].ufficio) { fuori('Questo accesso non è di una postazione dell\'ufficio: lo schedario si apre solo dall\'ufficio.'); return; }
     disp = {id: d[0].id, nome: d[0].nome};
-    const [f, s, ft, dc, pa] = await Promise.all([
+    const [f, s, ft, dc, pa, bu, te] = await Promise.all([
       sb('GET', 'sched_faldoni?select=id,chiave,nome,indirizzo&order=chiave.asc&limit=5000'),
       sb('GET', 'sched_segnalazioni?select=id,faldone_id,data,tecnico,ts,voci,vista,vista_da,stato,esito,stato_da,stato_il&order=ts.desc.nullslast&limit=5000'),
       sb('GET', 'sched_foto?select=id,segnalazione_id,percorso,didascalia&limit=20000'),
       sb('GET', 'sched_documenti?tolto=is.false&select=id,faldone_id,tipo,titolo,data_doc,scadenza,percorso,nome_file,messo_da&limit=20000'),
-      sb('GET', 'sched_passaggi?select=segnalazione_id,stato,esito,nota,chi,quando&order=quando.asc&limit=20000')]);
+      sb('GET', 'sched_passaggi?select=segnalazione_id,stato,esito,nota,chi,quando&order=quando.asc&limit=20000'),
+      sb('GET', 'sched_buoni?select=segnalazione_id,data,ora,tecnico,modo,stato,esito&order=creato.asc&limit=5000'),
+      sb('GET', 'sched_tecnici?select=nome,gruppo&order=ord.asc')]);
     faldoni = f; docs = dc; perId.clear(); for (const x of f) perId.set(x.id, x);
     const fotoPer = {}; for (const x of ft) (fotoPer[x.segnalazione_id] || (fotoPer[x.segnalazione_id] = [])).push(x);
     const passPer = {}; for (const x of pa) (passPer[x.segnalazione_id] || (passPer[x.segnalazione_id] = [])).push(x);
-    segn = s.map(x => Object.assign(x, {foto: fotoPer[x.id] || [], voci: Array.isArray(x.voci) ? x.voci : [], passi: passPer[x.id] || [], stato: x.stato || 'nuova'}));
+    const buoniPer = {}; for (const x of bu) (buoniPer[x.segnalazione_id] || (buoniPer[x.segnalazione_id] = [])).push(x);
+    tecnici = te;
+    segn = s.map(x => Object.assign(x, {foto: fotoPer[x.id] || [], voci: Array.isArray(x.voci) ? x.voci : [], passi: passPer[x.id] || [], buoni: buoniPer[x.id] || [], stato: x.stato || 'nuova'}));
     avviso('');
   } catch (e) {
     if (e.accesso) { fuori('Accesso non riuscito: serve un nuovo QR dall\'ufficio.'); return; }
@@ -316,21 +323,35 @@ const STATI = {nuova: 'Nuova', in_carico: 'Presa in carico', avvisato_amm: 'Avvi
 const inCorso = s => s.stato !== 'nuova' && s.stato !== 'chiusa';
 const etiStato = s => s.stato === 'chiusa' ? 'Chiusa: ' + (s.esito || '') : (STATI[s.stato] || s.stato);
 const fermaDa = s => s.stato_il ? Math.max(0, Math.floor((Date.now() - new Date(s.stato_il)) / 864e5)) : 0;
+const GIORNI_FERMA = 7, ferma = s => inCorso(s) && fermaDa(s) >= GIORNI_FERMA;   // BEDO 09/12/2026: dopo 7 giorni torna in evidenza
 const oraIt = t => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleString('it-IT', {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'}); };
 const timbroStato = s => s.stato === 'nuova' ? '<span class="timbro t-red">Nuova</span>' : `<span class="timbro ${s.stato === 'chiusa' ? 't-ok' : 't-warn'}">${esc(etiStato(s))}</span>`;
+/* "Crea buono" (BEDO 09/12/2026): il PC Claude crea l'appuntamento nel planner e chiede a GAT di aprire la chiamata */
+function statoBuoni(s) {
+  return s.buoni.map(b => `<div class="statoB"><b>Buono:</b> ${esc(b.tecnico)} · ${esc(itData(b.data))}${b.ora ? ' ' + esc(b.ora) : ''} · ${b.stato === 'creato' ? '<span class="timbro t-ok">Nel planner</span> ' + esc(b.esito) : b.stato === 'errore' ? '<span class="timbro t-red">Non creato</span> ' + esc(b.esito) : '<span class="timbro t-warn">In arrivo nel planner</span> entro 5 minuti'}</div>`).join('');
+}
+function formBuono(s) {
+  return `<form class="nuovo hid" data-bf="${esc(s.id)}"><div class="tutto"><h3 style="font-size:20px">Crea il buono</h3><div class="muted" style="font-size:14px">Entro 5 minuti l'appuntamento compare nel planner; se il cliente in GAT è sicuro parte anche la chiamata in GAT, altrimenti lo sceglie l'ufficio nel planner. La segnalazione si chiude come intervento programmato.</div></div>
+<label>Giorno<input name="data" type="date" min="${oggiISO()}" value="${oggiISO()}" required></label>
+<label>Ora (se si sa)<input name="ora" type="time"></label>
+<label>Chi va<select name="tecnico" required><option value="">Scegli…</option>${tecnici.map(t => `<option>${esc(t.nome)}</option>`).join('')}</select></label>
+<label>Buono<select name="modo"><option value="dopo">Decido dopo nel planner</option><option value="stampa">Stampa il buono</option><option value="cellulare">Manda al cellulare del tecnico</option></select></label>
+<label class="tutto">Lavoro da fare<textarea name="lavoro" maxlength="1000" required>${esc(testoDi(s))}</textarea></label>
+<div class="tutto"><button type="submit" class="salva">Crea il buono</button> <button type="button" data-cb="${esc(s.id)}">Annulla</button><div class="msg"></div></div></form>`;
+}
 function iter(s) {
   const op = s.stato === 'chiusa' ? [['in_carico|', 'Riapri (torna in carico)']] : [
     ...(s.stato === 'nuova' ? [['in_carico|', 'Presa in carico']] : []),
     ['avvisato_amm|', 'Avvisato l\'amministratore'], ['prev_da_fare|', 'Preventivo da fare'], ['prev_attesa|', 'Preventivo fatto, in attesa di approvazione'],
     ['pezzo_attesa|', 'Pezzo ordinato, in attesa di esecuzione'], ['chiusa|intervento programmato', 'Intervento programmato (esce dalle segnalazioni)'],
     ['chiusa|risolto', 'Chiudi: risolto'], ['chiusa|non serve fare niente', 'Chiudi: non serve fare niente'], ['chiusa|doppione', 'Chiudi: doppione']];
-  return `<div class="iter"><select aria-label="Passaggio">${op.map(o => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('')}</select><input placeholder="Nota (facoltativa)" maxlength="300" aria-label="Nota"><button type="button" class="salva" data-go="${esc(s.id)}">Registra</button></div>`
+  return `<div class="iter"><select aria-label="Passaggio">${op.map(o => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('')}</select><input placeholder="Nota (facoltativa)" maxlength="300" aria-label="Nota"><button type="button" class="salva" data-go="${esc(s.id)}">Registra</button>${s.stato === 'chiusa' ? '' : `<button type="button" data-cb="${esc(s.id)}">Crea buono</button>`}</div>${s.stato === 'chiusa' ? '' : formBuono(s)}${statoBuoni(s)}`
     + (s.passi.length ? `<ol class="crono">${s.passi.map(p => `<li><b>${esc(p.stato === 'chiusa' ? 'Chiusa: ' + p.esito : STATI[p.stato] || p.stato)}</b> · ${esc(oraIt(p.quando))} · ${esc(p.chi || 'ufficio')}${p.nota ? ' · ' + esc(p.nota) : ''}</li>`).join('')}</ol>` : '');
 }
 
 function disegna() {
   const dav = segn.filter(s => s.stato === 'nuova'), cors = segn.filter(inCorso);
-  const perC = {}; for (const s of dav) perC[s.faldone_id] = (perC[s.faldone_id] || 0) + 1;
+  const perC = {}; for (const s of dav.concat(cors.filter(ferma))) perC[s.faldone_id] = (perC[s.faldone_id] || 0) + 1;
   const docC = {}; for (const d of docs) docC[d.faldone_id] = (docC[d.faldone_id] || 0) + 1;
   const q = norm($('cerca').value);
   const lista = faldoni.filter(c => !q || c.chiave.includes(q) || norm(c.indirizzo).includes(q));
@@ -344,7 +365,7 @@ function disegna() {
   if (cass.length > 1 && cass[cass.length - 1].items.length < tot / n / 3) { const z = cass.pop(), p = cass[cass.length - 1]; p.items.push(...z.items); p.ultima = z.ultima; }
   $('cassetti').innerHTML = cass.length ? cass.map((g, i) => {
     const dv = g.items.reduce((a, c) => a + (perC[c.id] || 0), 0);
-    return `<button type="button" class="cassetto" data-i="${i}" aria-expanded="${aperto === etich(g)}"><span class="etichetta"><b>${esc(etich(g))}</b><span>${g.items.length} cartelle</span></span><span class="maniglia"></span>${dv ? `<span class="bollino" title="Segnalazioni nuove">${dv}</span>` : ''}</button>`;
+    return `<button type="button" class="cassetto" data-i="${i}" aria-expanded="${aperto === etich(g)}"><span class="etichetta"><b>${esc(etich(g))}</b><span>${g.items.length} cartelle</span></span><span class="maniglia"></span>${dv ? `<span class="bollino" title="Segnalazioni nuove o ferme da 7 giorni">${dv}</span>` : ''}</button>`;
   }).join('') : `<div class="vuoto">${faldoni.length ? 'Nessun condominio trovato.' : 'Lo schedario è ancora vuoto.'}</div>`;
   $('cassetti').onclick = e => { const b = e.target.closest('.cassetto'); if (!b) return; const lab = etich(cass[+b.dataset.i]); aperto = aperto === lab ? null : lab; disegna(); if (aperto) $('aperto').scrollIntoView({block: 'nearest', behavior: 'smooth'}); };
   const g = cass.find(g => etich(g) === aperto) || (q && cass.length === 1 ? cass[0] : null);
@@ -353,14 +374,15 @@ function disegna() {
     $('apertoTit').textContent = 'Cassetto ' + etich(g);
     $('cartelle').innerHTML = g.items.map(c => `<button type="button" class="cartella" data-k="${c.id}"><b>${esc(c.nome)}</b><small>${esc(c.indirizzo || '')}</small><small>${docC[c.id] ? docC[c.id] + ' documenti' : ''}</small>${perC[c.id] ? `<span class="bollino">${perC[c.id]}</span>` : ''}</button>`).join('');
   }
-  $('stato').textContent = `${faldoni.length} faldoni · ${dav.length} segnalazioni nuove · ${cors.length} in corso · ${docs.filter(d => d.scadenza && giorni(d.scadenza) <= 60).length} scadenze entro 60 giorni` + (disp ? ' · postazione ' + disp.nome : '');
+  $('stato').textContent = `${faldoni.length} faldoni · ${dav.length} segnalazioni nuove · ${cors.length} in corso (${cors.filter(ferma).length} ferme da ${GIORNI_FERMA} giorni o più) · ${docs.filter(d => d.scadenza && giorni(d.scadenza) <= 60).length} scadenze entro 60 giorni` + (disp ? ' · postazione ' + disp.nome : '');
   registro();
   if (corrente != null) faldone(corrente, true);
 }
 
 function registro() {
   document.querySelectorAll('.schede button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === filtro)));
-  const ul = $('righe'), nomeF = id => (perId.get(id) || {}).nome || 'faldone ' + id;
+  const ul = $('righe'), nomeF = id => (perId.get(id) || {}).nome || 'faldone ' + id, nFerme = segn.filter(ferma).length;
+  document.querySelector('.schede [data-f=incorso]').textContent = 'In corso' + (nFerme ? ' · ' + nFerme + ' ferme' : '');
   if (filtro === 'scadenze') {
     const ds = docs.filter(d => d.scadenza).sort((a, b) => a.scadenza.localeCompare(b.scadenza));
     ul.innerHTML = ds.length ? ds.map(d => `<li class="riga"><span class="d">${esc(itData(d.scadenza))}</span><span><button type="button" class="c" data-k="${d.faldone_id}" data-tab="d">${esc(nomeF(d.faldone_id))}</button><div class="t">${esc(d.titolo || d.tipo)}</div><div class="chi">${esc(d.tipo)}</div></span><span>${timbro(giorni(d.scadenza))}</span></li>`).join('')
@@ -369,7 +391,7 @@ function registro() {
   }
   const vis = filtro === 'nuove' ? dati_nuove() : filtro === 'incorso' ? segn.filter(inCorso).sort((a, b) => String(a.stato_il || '').localeCompare(String(b.stato_il || ''))) : segn.filter(s => s.stato === 'chiusa');
   ul.innerHTML = vis.length ? vis.slice(0, quanti).map(s => { const f = s.foto[0];
-    return `<li class="riga"><span class="d">${esc(itData(s.data))}</span><span><button type="button" class="c" data-k="${s.faldone_id}">${esc(nomeF(s.faldone_id))}</button><div class="t">${esc(testoDi(s))}</div><div class="chi">${esc(s.tecnico)}${s.foto.length ? ' · ' + s.foto.length + ' foto' : ''}${s.stato !== 'nuova' ? ' · ' + esc(etiStato(s)) + (s.stato_da ? ' (' + esc(s.stato_da) + ')' : '') + (inCorso(s) ? ' · ferma da ' + fermaDa(s) + ' gg' : '') : ''}</div></span><span>${f ? `<img data-p="${esc(f.percorso)}" alt="" loading="lazy">` : ''}</span></li>`; }).join('')
+    return `<li class="riga"><span class="d">${esc(itData(s.data))}</span><span><button type="button" class="c" data-k="${s.faldone_id}">${esc(nomeF(s.faldone_id))}</button><div class="t">${esc(testoDi(s))}</div><div class="chi">${esc(s.tecnico)}${s.foto.length ? ' · ' + s.foto.length + ' foto' : ''}${s.stato !== 'nuova' ? ' · ' + esc(etiStato(s)) + (s.stato_da ? ' (' + esc(s.stato_da) + ')' : '') + (inCorso(s) ? ' · <b class="' + (ferma(s) ? 't-red' : '') + '">ferma da ' + fermaDa(s) + ' gg</b>' : '') : ''}</div></span><span>${f ? `<img data-p="${esc(f.percorso)}" alt="" loading="lazy">` : ''}</span></li>`; }).join('')
     : `<li class="riga muted" style="display:block">${filtro === 'nuove' ? 'Nessuna segnalazione nuova.' : filtro === 'incorso' ? 'Nessuna segnalazione in corso.' : 'Nessuna segnalazione chiusa.'}</li>`;
   $('piu').classList.toggle('hid', vis.length <= quanti);
   mettiImmagini(ul);
@@ -382,7 +404,7 @@ function faldone(id, ridisegna) {
   $('fNome').textContent = c.nome; $('fInd').textContent = c.indirizzo || 'Indirizzo non scritto';
   const segs = segn.filter(s => s.faldone_id === id), ds = docs.filter(d => d.faldone_id === id);
   $('fNum').innerHTML = `<span>${segs.length} segnalazioni</span><span>${segs.reduce((a, s) => a + s.foto.length, 0)} foto</span><span>${ds.length} documenti</span>`;
-  $('pS').innerHTML = segs.length ? segs.map(s => `<article class="seg"><header><h3>${esc(itData(s.data))} · ${esc(s.tecnico)}</h3>${timbroStato(s)}${inCorso(s) ? `<span class="muted" style="font-size:14px">${esc(s.stato_da)} · ferma da ${fermaDa(s)} gg</span>` : ''}</header>
+  $('pS').innerHTML = segs.length ? segs.map(s => `<article class="seg"><header><h3>${esc(itData(s.data))} · ${esc(s.tecnico)}</h3>${timbroStato(s)}${inCorso(s) ? `<span class="muted" style="font-size:14px">${esc(s.stato_da)} · <b class="${ferma(s) ? 't-red' : ''}">ferma da ${fermaDa(s)} gg</b></span>` : ''}</header>
 <ul>${s.voci.map(v => `<li>${v.dato && v.dato !== 'altro' ? '<b>' + esc(v.dato) + ':</b> ' : ''}${esc(v.valore)}</li>`).join('')}</ul>
 ${s.foto.length ? `<div class="foto">${s.foto.map(v => `<a data-p="${esc(v.percorso)}" target="_blank" rel="noopener"><img data-p="${esc(v.percorso)}" alt="${esc(v.didascalia)}" loading="lazy"><span>${esc(v.didascalia)}</span></a>`).join('')}</div>` : ''}${iter(s)}</article>`).join('')
     : '<p class="muted">Nessuna segnalazione dei tecnici per questo condominio. Arrivano qui da sole quando un tecnico scrive o manda una foto dall\'app.</p>';
@@ -408,6 +430,14 @@ $('pS').addEventListener('click', async e => { const b = e.target.closest('[data
   const box = b.closest('.iter'), v = box.querySelector('select').value.split('|'), nota = box.querySelector('input').value.trim().slice(0, 300);
   b.disabled = true;
   try { await sb('POST', 'sched_passaggi', {segnalazione_id: b.dataset.go, stato: v[0], esito: v[1] || '', nota}); } catch (err) { b.textContent = 'Non riuscito'; b.disabled = false; return; }
+  await scarica(); });
+$('pS').addEventListener('click', e => { const b = e.target.closest('[data-cb]'); if (!b) return;
+  const f = $('pS').querySelector('form[data-bf="' + b.dataset.cb + '"]'); if (f) f.classList.toggle('hid'); });
+$('pS').addEventListener('submit', async e => { const f = e.target.closest('form[data-bf]'); if (!f) return; e.preventDefault();
+  const m = f.querySelector('.msg'), bt = f.querySelector('[type=submit]'), d = new FormData(f);
+  bt.disabled = true; m.textContent = 'Mando al planner…';
+  try { await sb('POST', 'sched_buoni', {segnalazione_id: f.dataset.bf, data: d.get('data'), ora: d.get('ora') || '', tecnico: d.get('tecnico'), modo: d.get('modo'), lavoro: String(d.get('lavoro')).trim().slice(0, 1000)}); }
+  catch (err) { m.textContent = 'Non riuscito: ' + err.message; bt.disabled = false; return; }
   await scarica(); });
 let daTogliere = null;
 $('docs').addEventListener('click', async e => {
@@ -518,7 +548,7 @@ function parti() {
   $('accesso').hidden = true; $('app').hidden = false;
   scarica().then(() => { const h = location.hash.match(/^#f-(\d+)$/); if (h && perId.has(+h[1])) faldone(+h[1]); });
 }
-const scrivendo = () => $('pS').contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName);   // non ridisegnare mentre si scrive una nota
+const scrivendo = () => ($('pS').contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) || !!$('pS').querySelector('form[data-bf]:not(.hid)');   // non ridisegnare mentre si scrive una nota
 setInterval(() => { if (cfg && !document.hidden && !$('dOk').disabled && !scrivendo()) scarica(); }, 5 * 60 * 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && cfg && !scrivendo()) scarica(); });
 window.addEventListener('online', () => { if (cfg) scarica(); });
