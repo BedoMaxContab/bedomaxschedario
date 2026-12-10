@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* BedoMaxSchedario 0.3.2 - schedario dei condomini per le postazioni dell'ufficio (Montanari Sicurcalor).
+/* BedoMaxSchedario 0.3.3 - schedario dei condomini per le postazioni dell'ufficio (Montanari Sicurcalor).
    Aspetto: la cassettiera di metallo dell'ufficio, cartelle manila, faldoni (dalla pagina di prova schedario.html).
    Dati: cloud BedoMax. Accesso: QR dell'ufficio "BMCLOUD1|nome|email|password", dispositivo attivo segnato "ufficio". */
 :root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#16191a);--ink:light-dark(#1d2221,#e9ece9);--mute:light-dark(#5e6662,#9aa39f);--line:light-dark(#d9d3c6,#2d3331);--card:light-dark(#fffdf8,#202524);--metal:light-dark(#55645d,#3e4a45);--metal2:light-dark(#6c7c74,#4d5b55);--manila:#e6c47a;--manila2:#d8b062;--red:#c8372d;--ok:#3f7d52;--warn:#c98a12}
@@ -43,20 +43,35 @@ a{color:inherit}
 .cassetti{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .cassetto{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 10px 14px;min-height:118px;border:0;border-radius:5px;background:linear-gradient(180deg,#7d8d85,#64736c);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -3px 0 rgba(0,0,0,.18);color:#1d2221;transition:transform .2s}
 .cassetto:hover{transform:translateY(-2px)}
-.cassetto[aria-expanded=true]{background:linear-gradient(180deg,#93a39b,#76857e);transform:translateY(3px)}
+.cassetto[aria-expanded=true]{background:#262d2a;box-shadow:inset 0 10px 16px rgba(0,0,0,.65);transform:none}
+.cassetto[aria-expanded=true] .etichetta,.cassetto[aria-expanded=true] .maniglia{visibility:hidden}
 .etichetta{background:#fbf8f0;border:3px solid #b9c0bb;border-radius:3px;padding:4px 12px;min-width:110px;text-align:center;box-shadow:inset 0 0 0 1px #8e9892}
 .etichetta b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:24px;line-height:1.1;color:#1d2221}
 .etichetta span{font-size:13px;color:#4b524f}
 .maniglia{width:58%;height:12px;border-radius:7px;background:linear-gradient(180deg,#d9dedb,#9aa39f);box-shadow:0 2px 0 rgba(0,0,0,.25)}
 .bollino{position:absolute;top:8px;right:8px;background:var(--red);color:#fff;font-weight:600;font-size:13px;border-radius:12px;padding:1px 8px}
-.aperto{margin-top:14px;background:linear-gradient(180deg,#3b4540,#2f3734);border-radius:4px;padding:16px 12px 12px;box-shadow:inset 0 6px 10px rgba(0,0,0,.35)}
-.aperto h2{color:#e9ece9;font-size:20px;margin:0 4px 10px}
-.cartelle{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px 10px}
-.cartella{position:relative;text-align:left;border:0;background:var(--manila);color:#2a2418;border-radius:2px 2px 4px 4px;padding:22px 10px 10px;min-height:86px;box-shadow:0 2px 0 var(--manila2)}
-.cartella::before{content:"";position:absolute;top:-10px;left:8px;width:58%;height:14px;background:var(--manila);border-radius:4px 4px 0 0}
-.cartella b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:19px;line-height:1.1}
-.cartella small{display:block;font-size:13px;color:#5a4d32;margin-top:3px}
-.cartella .bollino{top:-6px;right:-4px}
+/* 0.3.3 (BEDO 10/12/2026: "simulare il vero schedario a cartelline"): il cassetto aperto e' quello vero, tirato fuori e visto da sopra:
+   vasca di metallo con le due guide, cartelline sospese una dietro l'altra appese alle guide, cavalierino di plastica col nome
+   (sfalsato come nei cassetti veri), frontale del cassetto in basso. Passando sopra la cartellina si alza; toccandola si sfila e si apre. */
+.aperto{margin-top:14px;animation:esce .35s ease-out}
+@keyframes esce{from{transform:translateY(-28px);opacity:0}to{transform:none;opacity:1}}
+.vasca{position:relative;background:linear-gradient(180deg,#1f2523,#333c38);border:solid #7d8d85;border-width:6px 12px 0;border-radius:4px 4px 0 0;padding:30px 16px 0;box-shadow:inset 0 14px 18px rgba(0,0,0,.6);overflow:hidden}
+.vasca::before,.vasca::after{content:"";position:absolute;top:0;bottom:0;width:7px;background:linear-gradient(90deg,#dfe3e0,#8a938e);box-shadow:0 0 4px rgba(0,0,0,.5)}
+.vasca::before{left:5px}.vasca::after{right:5px}
+.cartelle{display:flex;flex-direction:column;--passo:23.3%;--larg:30%}
+@media(max-width:600px){.cartelle{--passo:20%;--larg:40%}}
+.cartella{position:relative;display:block;width:100%;height:38px;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:none;color:#2a2418;text-align:left;transition:transform .16s ease-out}
+.cartella .foglio{position:absolute;left:0;right:0;top:17px;height:70px;background:linear-gradient(180deg,#edd08e,var(--manila) 30%,var(--manila2));border-top:1px solid #f6e3b3;border-radius:2px 2px 0 0;box-shadow:0 -3px 4px rgba(0,0,0,.3);padding:3px 12px 0;overflow:hidden}
+.cartella .foglio small{display:block;font-size:13px;line-height:1.25;color:#5a4d32;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cartella .gancio{position:absolute;top:15px;width:16px;height:6px;background:linear-gradient(180deg,#e3e7e4,#9aa39f);border-radius:2px;box-shadow:0 1px 1px rgba(0,0,0,.4)}
+.cartella .gancio.sx{left:-14px}.cartella .gancio.dx{right:-14px}
+.cartella .linguetta{position:absolute;top:0;left:calc(var(--p) * var(--passo));width:var(--larg);height:19px;background:linear-gradient(180deg,#fff,#f1eee6);border:1px solid #aab2ad;border-bottom:0;border-radius:4px 4px 0 0;box-shadow:inset 0 1px 0 #fff,0 -1px 2px rgba(0,0,0,.25);padding:0 7px;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:15px;line-height:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
+.cartella .bollino{top:-4px;left:calc(var(--p) * var(--passo) + var(--larg) - 14px);right:auto;z-index:1}
+.cartella:hover,.cartella:focus-visible{transform:translateY(-9px)}
+.cartella:hover .foglio,.cartella:focus-visible .foglio{background:linear-gradient(180deg,#f5dea6,#ecc97f 30%,var(--manila2))}
+.cartella.su{transform:translateY(-26px);transition:transform .2s ease-in}
+.cartella:last-child{height:76px}
+.frontale{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;min-height:92px;padding:14px 10px 12px;border:0;border-radius:0 0 6px 6px;background:linear-gradient(180deg,#8b9b93,#64736c);box-shadow:inset 0 2px 0 rgba(255,255,255,.4),inset 0 -3px 0 rgba(0,0,0,.2),0 10px 14px -6px rgba(0,0,0,.5);color:#1d2221;position:relative}
 .vuoto{color:#c9d0cc;padding:6px}
 
 .registro{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 16px 8px;align-self:start}
@@ -156,7 +171,8 @@ form.nuovo .tutto{grid-column:1/-1}
 <main id="home" class="home">
 <section aria-label="Cassettiera">
 <div class="mobile"><div class="cassetti" id="cassetti"></div>
-<div class="aperto hid" id="aperto"><h2 id="apertoTit"></h2><div class="cartelle" id="cartelle"></div></div>
+<div class="aperto hid" id="aperto"><div class="vasca"><div class="cartelle" id="cartelle"></div></div>
+<button type="button" class="frontale" id="chiudiCass" title="Chiudi il cassetto"><span class="etichetta"><b id="apertoTit"></b><span>tocca per chiudere</span></span><span class="maniglia"></span></button></div>
 </div>
 <p class="muted" style="margin:26px 2px 0;font-size:14px">Ogni cartella è il faldone di un condominio: segnalazioni e foto dei tecnici, documenti e scadenze. <button type="button" id="nuovoF" style="min-height:36px;margin-left:6px">+ Nuovo faldone</button></p>
 </section>
@@ -219,7 +235,7 @@ form.nuovo .tutto{grid-column:1/-1}
 <script src="zxing-reader.js"></script>
 <script>
 'use strict';
-const VERSIONE = '0.3.2';
+const VERSIONE = '0.3.3';
 // BEDO 09/12/2026: "serve sempre a tutto schermo". Aperto dall'icona (finestra propria) si allarga da solo a tutto lo schermo;
 // in una scheda normale del browser questi comandi non fanno niente.
 function tuttoSchermo() { try { if (window.outerWidth < screen.availWidth - 8 || window.outerHeight < screen.availHeight - 8) { window.moveTo(screen.availLeft || 0, screen.availTop || 0); window.resizeTo(screen.availWidth, screen.availHeight); } } catch (e) {} }
@@ -379,8 +395,9 @@ function disegna() {
   const g = cass.find(g => etich(g) === aperto) || (q && cass.length === 1 ? cass[0] : null);
   $('aperto').classList.toggle('hid', !g);
   if (g) {
-    $('apertoTit').textContent = 'Cassetto ' + etich(g);
-    $('cartelle').innerHTML = g.items.map(c => `<button type="button" class="cartella" data-k="${c.id}"><b>${esc(c.nome)}</b><small>${esc(c.indirizzo || '')}</small><small>${docC[c.id] ? docC[c.id] + ' documenti' : ''}</small>${perC[c.id] ? `<span class="bollino">${perC[c.id]}</span>` : ''}</button>`).join('');
+    $('apertoTit').textContent = etich(g);
+    // cartelline sospese: cavalierino col nome sfalsato su 4 posizioni, sul bordo della cartellina indirizzo e documenti
+    $('cartelle').innerHTML = g.items.map((c, i) => `<button type="button" class="cartella" data-k="${c.id}" style="--p:${i % 4}" title="${esc(c.nome)}"><span class="gancio sx"></span><span class="gancio dx"></span><span class="foglio"><small>${esc([c.indirizzo, docC[c.id] ? docC[c.id] + ' documenti' : ''].filter(Boolean).join(' · ') || ' ')}</small></span><span class="linguetta">${esc(c.nome)}</span>${perC[c.id] ? `<span class="bollino" title="Segnalazioni nuove o ferme">${perC[c.id]}</span>` : ''}</button>`).join('');
   }
   $('stato').textContent = `${faldoni.length} faldoni · ${dav.length} segnalazioni nuove · ${cors.length} in corso (${cors.filter(ferma).length} ferme da ${GIORNI_FERMA} giorni o più) · ${docs.filter(d => d.scadenza && giorni(d.scadenza) <= 60).length} scadenze entro 60 giorni` + (disp ? ' · postazione ' + disp.nome : '');
   registro();
@@ -427,11 +444,14 @@ function tab(d) { $('tabS').setAttribute('aria-selected', String(!d)); $('tabD')
 
 $('tabS').onclick = () => tab(false); $('tabD').onclick = () => tab(true);
 $('chiudi').onclick = chiudi;
+$('chiudiCass').onclick = () => { aperto = null; $('cerca').value = ''; disegna(); };
 $('aggiorna').onclick = scarica;
 $('cerca').addEventListener('input', () => { aperto = null; disegna(); });
 document.querySelector('.schede').onclick = e => { const b = e.target.closest('button'); if (!b) return; filtro = b.dataset.f; quanti = 40; disegna(); };
 $('piu').onclick = () => { quanti += 40; disegna(); };
-document.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b && (b.classList.contains('cartella') || b.classList.contains('c'))) { tab(b.dataset.tab === 'd'); faldone(+b.dataset.k); } });
+document.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return;
+  if (b.classList.contains('cartella')) { if (b.classList.contains('su')) return; b.classList.add('su'); setTimeout(() => { tab(false); faldone(+b.dataset.k); }, 230); }   // la cartellina si sfila dal cassetto, poi si apre
+  else if (b.classList.contains('c')) { tab(b.dataset.tab === 'd'); faldone(+b.dataset.k); } });
 
 const dati_nuove = () => segn.filter(s => s.stato === 'nuova');
 $('pS').addEventListener('click', async e => { const b = e.target.closest('[data-go]'); if (!b) return;
