@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* BedoMaxSchedario 0.3.5 - schedario dei condomini per le postazioni dell'ufficio (Montanari Sicurcalor).
+/* BedoMaxSchedario 0.3.6 - schedario dei condomini per le postazioni dell'ufficio (Montanari Sicurcalor).
    Aspetto: la cassettiera di metallo dell'ufficio, cartelle manila, faldoni (dalla pagina di prova schedario.html).
    Dati: cloud BedoMax. Accesso: QR dell'ufficio "BMCLOUD1|nome|email|password", dispositivo attivo segnato "ufficio". */
 :root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#16191a);--ink:light-dark(#1d2221,#e9ece9);--mute:light-dark(#5e6662,#9aa39f);--line:light-dark(#d9d3c6,#2d3331);--card:light-dark(#fffdf8,#202524);--metal:light-dark(#55645d,#3e4a45);--metal2:light-dark(#6c7c74,#4d5b55);--manila:#e6c47a;--manila2:#d8b062;--red:#c8372d;--ok:#3f7d52;--warn:#c98a12}
@@ -58,7 +58,10 @@ a{color:inherit}
 .vasca{position:relative;background:linear-gradient(180deg,#1f2523,#333c38);border:solid #7d8d85;border-width:6px 12px 0;border-radius:4px 4px 0 0;padding:30px 16px 0;box-shadow:inset 0 14px 18px rgba(0,0,0,.6);overflow:hidden}
 .vasca::before,.vasca::after{content:"";position:absolute;top:0;bottom:0;width:7px;background:linear-gradient(90deg,#dfe3e0,#8a938e);box-shadow:0 0 4px rgba(0,0,0,.5)}
 .vasca::before{left:5px}.vasca::after{right:5px}
-.cartelle{display:flex;flex-direction:column;--passo:23.3%;--larg:30%}
+/* 0.3.6 (BEDO 10/12/2026: "il nome della via a volte e' coperto da altra casella e manca il civico"): via, civico e amministratore
+   stanno scritti sul cavalierino accanto al nome (mai coperti); cavalierini larghi su due posizioni */
+.cartelle{display:flex;flex-direction:column;--passo:49%;--larg:51%}
+.cartella .linguetta i{font:400 12.5px Barlow,sans-serif;font-style:normal;text-transform:none;color:#5a4d32;margin-left:8px}
 @media(max-width:600px){.cartelle{--passo:20%;--larg:40%}}
 .cartella{position:relative;display:block;width:100%;height:38px;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:none;color:#2a2418;text-align:left;transition:transform .16s ease-out}
 .cartella .foglio{position:absolute;left:0;right:0;top:17px;height:70px;background:linear-gradient(180deg,#edd08e,var(--manila) 30%,var(--manila2));border-top:1px solid #f6e3b3;border-radius:2px 2px 0 0;box-shadow:0 -3px 4px rgba(0,0,0,.3);padding:3px 12px 0;overflow:hidden}
@@ -66,7 +69,7 @@ a{color:inherit}
 .cartella .gancio{position:absolute;top:15px;width:16px;height:6px;background:linear-gradient(180deg,#e3e7e4,#9aa39f);border-radius:2px;box-shadow:0 1px 1px rgba(0,0,0,.4)}
 .cartella .gancio.sx{left:-14px}.cartella .gancio.dx{right:-14px}
 .cartella .linguetta{position:absolute;top:0;left:calc(var(--p) * var(--passo));width:var(--larg);height:19px;background:linear-gradient(180deg,#fff,#f1eee6);border:1px solid #aab2ad;border-bottom:0;border-radius:4px 4px 0 0;box-shadow:inset 0 1px 0 #fff,0 -1px 2px rgba(0,0,0,.25);padding:0 7px;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:15px;line-height:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
-.cartella .bollino{top:-4px;left:calc(var(--p) * var(--passo) + var(--larg) - 14px);right:auto;z-index:1}
+.cartella .bollino{top:0;left:calc(var(--p) * var(--passo) + var(--larg) - 36px);right:auto;z-index:1}
 .cartella:hover,.cartella:focus-visible{transform:translateY(-9px)}
 .cartella:hover .foglio,.cartella:focus-visible .foglio{background:linear-gradient(180deg,#f5dea6,#ecc97f 30%,var(--manila2))}
 .cartella.su{transform:translateY(-26px);transition:transform .2s ease-in}
@@ -148,7 +151,7 @@ body{overflow:hidden}
 .top{flex:none;flex-wrap:nowrap;padding:8px 20px}
 .top h1{font-size:28px;white-space:nowrap}
 .stato,.avviso{width:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.home{flex:1;min-height:0;max-width:none;width:100%;margin:0;padding:14px 20px 16px;gap:20px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+.home{flex:1;min-height:0;max-width:none;width:100%;margin:0;padding:14px 20px 16px;gap:20px;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
 .home>section:first-child{min-height:0;display:flex;flex-direction:column;padding-bottom:12px}
 .mobile{flex:1;min-height:0;display:grid;grid-template-columns:minmax(250px,300px) minmax(0,1fr);gap:14px}
 .mobile:has(#aperto.hid){grid-template-columns:minmax(0,1fr)}
@@ -271,7 +274,7 @@ body{overflow:hidden}
 <script src="zxing-reader.js"></script>
 <script>
 'use strict';
-const VERSIONE = '0.3.5';   // 0.3.4 (BEDO 10/12/2026): tolto del tutto il tasto "Esci" (toglieva l'accesso e faceva richiedere il QR)
+const VERSIONE = '0.3.6';   // 0.3.4 (BEDO 10/12/2026): tolto del tutto il tasto "Esci" (toglieva l'accesso e faceva richiedere il QR)
 // BEDO 09/12/2026: "serve sempre a tutto schermo". Aperto dall'icona (finestra propria) si allarga da solo a tutto lo schermo;
 // in una scheda normale del browser questi comandi non fanno niente.
 function tuttoSchermo() { try { if (window.outerWidth < screen.availWidth - 8 || window.outerHeight < screen.availHeight - 8) { window.moveTo(screen.availLeft || 0, screen.availTop || 0); window.resizeTo(screen.availWidth, screen.availHeight); } } catch (e) {} }
@@ -433,7 +436,7 @@ function disegna() {
   if (g) {
     $('apertoTit').textContent = etich(g);
     // cartelline sospese: cavalierino col nome sfalsato su 4 posizioni, sul bordo della cartellina indirizzo e documenti
-    $('cartelle').innerHTML = g.items.map((c, i) => `<button type="button" class="cartella" data-k="${c.id}" style="--p:${i % 4}" title="${esc(c.nome)}"><span class="gancio sx"></span><span class="gancio dx"></span><span class="foglio"><small>${esc([c.indirizzo, docC[c.id] ? docC[c.id] + ' documenti' : ''].filter(Boolean).join(' · ') || ' ')}</small></span><span class="linguetta">${esc(c.nome)}</span>${perC[c.id] ? `<span class="bollino" title="Segnalazioni nuove o ferme">${perC[c.id]}</span>` : ''}</button>`).join('');
+    $('cartelle').innerHTML = g.items.map((c, i) => `<button type="button" class="cartella" data-k="${c.id}" style="--p:${i % 2}" title="${esc(c.nome + (c.indirizzo ? ' - ' + c.indirizzo : ''))}"><span class="gancio sx"></span><span class="gancio dx"></span><span class="foglio"><small>${esc([docC[c.id] ? docC[c.id] + ' documenti' : ''].filter(Boolean).join(' · ') || ' ')}</small></span><span class="linguetta">${esc(c.nome)}${c.indirizzo ? `<i>${esc(c.indirizzo)}</i>` : ''}</span>${perC[c.id] ? `<span class="bollino" title="Segnalazioni nuove o ferme">${perC[c.id]}</span>` : ''}</button>`).join('');
   }
   $('stato').textContent = `${faldoni.length} faldoni · ${dav.length} segnalazioni nuove · ${cors.length} in corso (${cors.filter(ferma).length} ferme da ${GIORNI_FERMA} giorni o più) · ${docs.filter(d => d.scadenza && giorni(d.scadenza) <= 60).length} scadenze entro 60 giorni` + (disp ? ' · postazione ' + disp.nome : '');
   registro();
