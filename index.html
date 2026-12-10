@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* BedoMaxSchedario 0.3.4 - schedario dei condomini per le postazioni dell'ufficio (Montanari Sicurcalor).
+/* BedoMaxSchedario 0.3.5 - schedario dei condomini per le postazioni dell'ufficio (Montanari Sicurcalor).
    Aspetto: la cassettiera di metallo dell'ufficio, cartelle manila, faldoni (dalla pagina di prova schedario.html).
    Dati: cloud BedoMax. Accesso: QR dell'ufficio "BMCLOUD1|nome|email|password", dispositivo attivo segnato "ufficio". */
 :root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#16191a);--ink:light-dark(#1d2221,#e9ece9);--mute:light-dark(#5e6662,#9aa39f);--line:light-dark(#d9d3c6,#2d3331);--card:light-dark(#fffdf8,#202524);--metal:light-dark(#55645d,#3e4a45);--metal2:light-dark(#6c7c74,#4d5b55);--manila:#e6c47a;--manila2:#d8b062;--red:#c8372d;--ok:#3f7d52;--warn:#c98a12}
@@ -138,6 +138,48 @@ form.nuovo .tutto{grid-column:1/-1}
 .accesso video{width:100%;border-radius:8px;background:#000}
 .accesso .err{color:var(--red);font-weight:600}
 .accesso textarea{min-height:70px;font-size:14px}
+/* 0.3.5 (BEDO 10/12/2026: "sfrutterei di piu' la larghezza dello schermo cercando di lasciare tutto in un'unica schermata"):
+   su schermo largo la pagina non scorre piu': cassettiera, cassetto aperto e indice stanno affiancati a tutta larghezza e a tutta altezza;
+   le cartelline si stringono per stare tutte nel cassetto; nel faldone segnalazioni e documenti sono affiancati (niente linguette). */
+@media (min-width:1100px) and (min-height:620px){
+html,body{height:100%}
+body{overflow:hidden}
+#app{height:100vh;display:flex;flex-direction:column}
+.top{flex:none;flex-wrap:nowrap;padding:8px 20px}
+.top h1{font-size:28px;white-space:nowrap}
+.stato,.avviso{width:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home{flex:1;min-height:0;max-width:none;width:100%;margin:0;padding:14px 20px 16px;gap:20px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+.home>section:first-child{min-height:0;display:flex;flex-direction:column;padding-bottom:12px}
+.mobile{flex:1;min-height:0;display:grid;grid-template-columns:minmax(250px,300px) minmax(0,1fr);gap:14px}
+.mobile:has(#aperto.hid){grid-template-columns:minmax(0,1fr)}
+.cassetti{grid-auto-rows:minmax(0,1fr);min-height:0}
+.cassetto{min-height:84px;justify-content:center}
+.aperto{margin-top:0;display:flex;flex-direction:column;min-height:0}
+.vasca{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 16px}
+.cartelle{flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;margin:0 -16px;padding:30px 16px 0;scrollbar-width:thin}
+.cartella{flex:1 1 38px;min-height:18px;max-height:38px}
+.cartella:last-child{flex:none;height:44px;max-height:none}
+.cartella:nth-last-child(-n+3) .foglio{height:27px}
+.cartella:hover,.cartella:focus-visible{transform:none}
+.cartella:hover>span,.cartella:focus-visible>span{transform:translateY(-6px);transition:transform .16s ease-out}
+.frontale{flex:none;min-height:70px;padding:8px 10px}
+.registro{align-self:stretch;min-height:0;display:flex;flex-direction:column}
+.righe{flex:1;min-height:0;overflow-y:auto;padding-right:6px;scrollbar-width:thin}
+.piu{flex:none}
+.faldone{flex:1;min-height:0;max-width:none;width:100%;margin:0;padding:12px 20px 16px;display:flex;flex-direction:column}
+.fhead{flex:none}
+.fhead h2{font-size:36px}
+.dorso{width:48px;height:84px}
+.dorso::before{left:9px;right:9px;top:10px;height:40px}
+.dorso::after{left:14px;bottom:8px}
+.ftabs{display:none}
+.fbody{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);padding:0;margin-top:12px;border-top:3px solid var(--manila2);border-radius:8px}
+#pS,#pD{display:block!important;min-height:0;overflow-y:auto;padding:14px 18px;scrollbar-width:thin}
+#pD{border-left:1px solid var(--line)}
+#pS::before,#pD::before{display:block;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:22px;margin:0 0 10px}
+#pS::before{content:"Segnalazioni e foto"}
+#pD::before{content:"Documenti e scadenze"}
+}
 </style>
 </head>
 <body>
@@ -162,6 +204,7 @@ form.nuovo .tutto{grid-column:1/-1}
 <h1>Schedario condomini</h1>
 <input class="cerca" id="cerca" type="search" placeholder="Cerca condominio o via…" aria-label="Cerca condominio" autocomplete="off">
 <span class="sp"></span>
+<button type="button" id="nuovoF">+ Nuovo faldone</button>
 <button type="button" id="aggiorna">Aggiorna</button>
 <div class="avviso" id="avviso" hidden></div>
 <div class="stato" id="stato">Apro i cassetti…</div>
@@ -173,7 +216,6 @@ form.nuovo .tutto{grid-column:1/-1}
 <div class="aperto hid" id="aperto"><div class="vasca"><div class="cartelle" id="cartelle"></div></div>
 <button type="button" class="frontale" id="chiudiCass" title="Chiudi il cassetto"><span class="etichetta"><b id="apertoTit"></b><span>tocca per chiudere</span></span><span class="maniglia"></span></button></div>
 </div>
-<p class="muted" style="margin:26px 2px 0;font-size:14px">Ogni cartella è il faldone di un condominio: segnalazioni e foto dei tecnici, documenti e scadenze. <button type="button" id="nuovoF" style="min-height:36px;margin-left:6px">+ Nuovo faldone</button></p>
 </section>
 <section class="registro" aria-label="Indice">
 <h2 style="font-size:28px">Indice generale</h2>
@@ -229,7 +271,7 @@ form.nuovo .tutto{grid-column:1/-1}
 <script src="zxing-reader.js"></script>
 <script>
 'use strict';
-const VERSIONE = '0.3.4';   // 0.3.4 (BEDO 10/12/2026): tolto del tutto il tasto "Esci" (toglieva l'accesso e faceva richiedere il QR)
+const VERSIONE = '0.3.5';   // 0.3.4 (BEDO 10/12/2026): tolto del tutto il tasto "Esci" (toglieva l'accesso e faceva richiedere il QR)
 // BEDO 09/12/2026: "serve sempre a tutto schermo". Aperto dall'icona (finestra propria) si allarga da solo a tutto lo schermo;
 // in una scheda normale del browser questi comandi non fanno niente.
 function tuttoSchermo() { try { if (window.outerWidth < screen.availWidth - 8 || window.outerHeight < screen.availHeight - 8) { window.moveTo(screen.availLeft || 0, screen.availTop || 0); window.resizeTo(screen.availWidth, screen.availHeight); } } catch (e) {} }
