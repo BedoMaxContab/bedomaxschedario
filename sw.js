@@ -1,6 +1,6 @@
 // BedoMaxSchedario - service worker: tiene la pagina pronta sulla postazione (i dati restano sempre nel cloud).
 // Cambiare VERSIONE a ogni pubblicazione: le postazioni scaricano la nuova app al primo collegamento.
-const VERSIONE = 'bmschedario-0.4.0';
+const VERSIONE = 'bmschedario-0.4.1';
 const FILE = ['./', './index.html', './manifest.json', './zxing-reader.js', './zxing_reader.wasm',
               './icona-192.png', './icona-512.png'];
 
