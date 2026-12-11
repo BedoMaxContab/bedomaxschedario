@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* BedoMaxSchedario 0.3.9 - schedario dei condomini per le postazioni dell'ufficio (Montanari Sicurcalor).
+/* BedoMaxSchedario 0.4.0 - schedario dei condomini per le postazioni dell'ufficio (Montanari Sicurcalor).
    Aspetto: la cassettiera di metallo dell'ufficio, cartelle manila, faldoni (dalla pagina di prova schedario.html).
    Dati: cloud BedoMax. Accesso: QR dell'ufficio "BMCLOUD1|nome|email|password", dispositivo attivo segnato "ufficio". */
 :root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#16191a);--ink:light-dark(#1d2221,#e9ece9);--mute:light-dark(#5e6662,#9aa39f);--line:light-dark(#d9d3c6,#2d3331);--card:light-dark(#fffdf8,#202524);--metal:light-dark(#55645d,#3e4a45);--metal2:light-dark(#6c7c74,#4d5b55);--manila:#e6c47a;--manila2:#d8b062;--red:#c8372d;--ok:#3f7d52;--warn:#c98a12}
@@ -45,6 +45,10 @@ a{color:inherit}
 .cassetto:hover{transform:translateY(-2px)}
 .cassetto[aria-expanded=true]{background:#262d2a;box-shadow:inset 0 10px 16px rgba(0,0,0,.65);transform:none}
 .cassetto[aria-expanded=true] .etichetta,.cassetto[aria-expanded=true] .maniglia{visibility:hidden}
+/* 0.4.0 (BEDO 11/12/2026: "i cassetti prima di aprirsi scorrano in avanti come nella realta'"): il frontale viene verso chi guarda,
+   sopra si vede il buio del vano e sotto l'ombra; finita la corsa si apre la vasca con le cartelline. */
+.cassetto.esce{z-index:3;pointer-events:none;animation:avanti .5s cubic-bezier(.25,.7,.3,1) forwards}
+@keyframes avanti{from{transform:none}to{transform:translateY(12px) scale(1.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -3px 0 rgba(0,0,0,.18),0 -14px 0 -3px #1f2523,0 26px 28px -8px rgba(0,0,0,.65)}}
 .etichetta{background:#fbf8f0;border:3px solid #b9c0bb;border-radius:3px;padding:4px 12px;min-width:110px;text-align:center;box-shadow:inset 0 0 0 1px #8e9892}
 .etichetta b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:24px;line-height:1.1;color:#1d2221}
 .etichetta span{font-size:13px;color:#4b524f}
@@ -274,7 +278,7 @@ body{overflow:hidden}
 <script src="zxing-reader.js"></script>
 <script>
 'use strict';
-const VERSIONE = '0.3.9';   // 0.3.4 (BEDO 10/12/2026): tolto del tutto il tasto "Esci" (toglieva l'accesso e faceva richiedere il QR)
+const VERSIONE = '0.4.0';   // 0.3.4 (BEDO 10/12/2026): tolto del tutto il tasto "Esci" (toglieva l'accesso e faceva richiedere il QR)
 // BEDO 09/12/2026: "serve sempre a tutto schermo". Aperto dall'icona (finestra propria) si allarga da solo a tutto lo schermo;
 // in una scheda normale del browser questi comandi non fanno niente.
 function tuttoSchermo() { try { if (window.outerWidth < screen.availWidth - 8 || window.outerHeight < screen.availHeight - 8) { window.moveTo(screen.availLeft || 0, screen.availTop || 0); window.resizeTo(screen.availWidth, screen.availHeight); } } catch (e) {} }
@@ -433,7 +437,11 @@ function disegna() {
     const dv = g.items.reduce((a, c) => a + (perC[c.id] || 0), 0);
     return `<button type="button" class="cassetto" data-i="${i}" aria-expanded="${aperto === etich(g)}"><span class="etichetta"><b>${esc(etich(g))}</b><span>${g.items.length} cartelle</span></span><span class="maniglia"></span>${dv ? `<span class="bollino" title="Segnalazioni nuove o ferme da 7 giorni">${dv}</span>` : ''}</button>`;
   }).join('') : `<div class="vuoto">${faldoni.length ? 'Nessun condominio trovato.' : 'Lo schedario è ancora vuoto.'}</div>`;
-  $('cassetti').onclick = e => { const b = e.target.closest('.cassetto'); if (!b) return; const lab = etich(cass[+b.dataset.i]); aperto = aperto === lab ? null : lab; disegna(); if (aperto) $('aperto').scrollIntoView({block: 'nearest', behavior: 'smooth'}); };
+  $('cassetti').onclick = e => { const b = e.target.closest('.cassetto'); if (!b) return; const lab = etich(cass[+b.dataset.i]);
+    if (aperto === lab) { aperto = null; disegna(); return; }
+    const apri = () => { aperto = lab; disegna(); $('aperto').scrollIntoView({block: 'nearest', behavior: 'smooth'}); };
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) { apri(); return; }
+    b.classList.add('esce'); setTimeout(apri, 480); };   // 0.4.0: prima il cassetto scorre in avanti, poi si apre
   const g = cass.find(g => etich(g) === aperto) || (q && cass.length === 1 ? cass[0] : null);
   $('aperto').classList.toggle('hid', !g);
   if (g) {
