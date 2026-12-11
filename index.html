@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* BedoMaxSchedario 0.3.8 - schedario dei condomini per le postazioni dell'ufficio (Montanari Sicurcalor).
+/* BedoMaxSchedario 0.3.9 - schedario dei condomini per le postazioni dell'ufficio (Montanari Sicurcalor).
    Aspetto: la cassettiera di metallo dell'ufficio, cartelle manila, faldoni (dalla pagina di prova schedario.html).
    Dati: cloud BedoMax. Accesso: QR dell'ufficio "BMCLOUD1|nome|email|password", dispositivo attivo segnato "ufficio". */
 :root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#16191a);--ink:light-dark(#1d2221,#e9ece9);--mute:light-dark(#5e6662,#9aa39f);--line:light-dark(#d9d3c6,#2d3331);--card:light-dark(#fffdf8,#202524);--metal:light-dark(#55645d,#3e4a45);--metal2:light-dark(#6c7c74,#4d5b55);--manila:#e6c47a;--manila2:#d8b062;--red:#c8372d;--ok:#3f7d52;--warn:#c98a12}
@@ -274,7 +274,7 @@ body{overflow:hidden}
 <script src="zxing-reader.js"></script>
 <script>
 'use strict';
-const VERSIONE = '0.3.8';   // 0.3.4 (BEDO 10/12/2026): tolto del tutto il tasto "Esci" (toglieva l'accesso e faceva richiedere il QR)
+const VERSIONE = '0.3.9';   // 0.3.4 (BEDO 10/12/2026): tolto del tutto il tasto "Esci" (toglieva l'accesso e faceva richiedere il QR)
 // BEDO 09/12/2026: "serve sempre a tutto schermo". Aperto dall'icona (finestra propria) si allarga da solo a tutto lo schermo;
 // in una scheda normale del browser questi comandi non fanno niente.
 function tuttoSchermo() { try { if (window.outerWidth < screen.availWidth - 8 || window.outerHeight < screen.availHeight - 8) { window.moveTo(screen.availLeft || 0, screen.availTop || 0); window.resizeTo(screen.availWidth, screen.availHeight); } } catch (e) {} }
@@ -467,30 +467,36 @@ function registro() {
 function faldone(id, ridisegna) {
   const c = perId.get(id); if (!c) return;
   corrente = id;
-  // 0.3.8 (BEDO 11/12/2026: "sembra che possa selezionare un condominio"): dentro un faldone la casella dice a cosa serve e funziona
-  $('cerca').value = ''; $('cerca').placeholder = 'Cerca un altro condominio (nome o via)…';
+  // 0.3.9 (BEDO 11/12/2026: "meglio mettere cerca all'interno della cartella"): dentro un faldone la casella cerca tra le sue segnalazioni e i suoi documenti
+  if (!ridisegna) $('cerca').value = '';
+  $('cerca').placeholder = 'Cerca in questa cartella (segnalazioni e documenti)…';
+  const nq = t => String(t || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, ''), q = nq($('cerca').value).trim();
   if (!ridisegna) { $('home').classList.add('hid'); $('fald').classList.remove('hid'); try { history.replaceState(null, '', '#f-' + id); } catch (e) {} window.scrollTo(0, 0); $('dMsg').textContent = ''; }
   $('fNome').textContent = c.nome; $('fInd').textContent = c.indirizzo || 'Indirizzo non scritto';
-  const segs = segn.filter(s => s.faldone_id === id), ds = docs.filter(d => d.faldone_id === id);
+  const segsT = segn.filter(s => s.faldone_id === id), dsT = docs.filter(d => d.faldone_id === id);
+  const segs = q ? segsT.filter(s => nq([itData(s.data), s.tecnico, s.stato_da].concat(s.voci.map(v => (v.dato || '') + ' ' + (v.valore || '')), s.foto.map(v => v.didascalia), (s.passi || []).map(p => (p.esito || '') + ' ' + (p.nota || ''))).join(' ')).includes(q)) : segsT;
+  const ds = q ? dsT.filter(d => nq([d.titolo, d.tipo, d.nome_file, d.messo_da, d.data_doc ? itData(d.data_doc) : '', d.scadenza ? itData(d.scadenza) : ''].join(' ')).includes(q)) : dsT;
   $('fNum').innerHTML = `<span>${segs.length} segnalazioni</span><span>${segs.reduce((a, s) => a + s.foto.length, 0)} foto</span><span>${ds.length} documenti</span>`;
   $('pS').innerHTML = segs.length ? segs.map(s => `<article class="seg"><header><h3>${esc(itData(s.data))} · ${esc(s.tecnico)}</h3>${timbroStato(s)}${inCorso(s) ? `<span class="muted" style="font-size:14px">${esc(s.stato_da)} · <b class="${ferma(s) ? 't-red' : ''}">ferma da ${fermaDa(s)} gg</b></span>` : ''}</header>
 <ul>${s.voci.map(v => `<li>${v.dato && v.dato !== 'altro' ? '<b>' + esc(v.dato) + ':</b> ' : ''}${esc(v.valore)}</li>`).join('')}</ul>
 ${s.foto.length ? `<div class="foto">${s.foto.map(v => `<a data-p="${esc(v.percorso)}" target="_blank" rel="noopener"><img data-p="${esc(v.percorso)}" alt="${esc(v.didascalia)}" loading="lazy"><span>${esc(v.didascalia)}</span></a>`).join('')}</div>` : ''}${iter(s)}</article>`).join('')
+    : q ? '<p class="muted">Nessuna segnalazione di questa cartella contiene «' + esc($('cerca').value.trim()) + '».</p>'
     : '<p class="muted">Nessuna segnalazione dei tecnici per questo condominio. Arrivano qui da sole quando un tecnico scrive o manda una foto dall\'app.</p>';
   const ord = ds.slice().sort((a, b) => String(a.tipo).localeCompare(String(b.tipo)) || String(b.data_doc || '').localeCompare(String(a.data_doc || '')));
   $('docs').innerHTML = ord.length ? ord.map(d => `<div class="doc"><div><b>${esc(d.titolo || d.tipo)}</b><div class="muted" style="font-size:14px">${esc(d.tipo)}${d.data_doc ? ' · del ' + esc(itData(d.data_doc)) : ''}${d.scadenza ? ' · scade il ' + esc(itData(d.scadenza)) : ''} · messo da ${esc(d.messo_da || 'ufficio')}</div></div>
 <div class="az">${d.scadenza ? timbro(giorni(d.scadenza)) : ''}<button type="button" data-a="${esc(d.id)}" style="min-height:38px;font-size:14px">Apri</button><button type="button" data-x="${esc(d.id)}" style="min-height:38px;font-size:14px">Togli</button></div></div>`).join('')
+    : q ? '<p class="muted">Nessun documento di questa cartella contiene «' + esc($('cerca').value.trim()) + '».</p>'
     : '<p class="muted">Nessun documento. Aggiungi qui sotto certificato VVF, INAIL, libretto, contratti: con la scadenza compaiono anche nell\'elenco Scadenze.</p>';
   mettiImmagini($('pS'));
 }
-function chiudi() { corrente = null; $('cerca').placeholder = 'Cerca un condominio (nome o via)…'; $('fald').classList.add('hid'); $('home').classList.remove('hid'); try { history.replaceState(null, '', location.pathname); } catch (e) {} disegna(); }
+function chiudi() { corrente = null; $('cerca').value = ''; $('cerca').placeholder = 'Cerca un condominio (nome o via)…'; $('fald').classList.add('hid'); $('home').classList.remove('hid'); try { history.replaceState(null, '', location.pathname); } catch (e) {} disegna(); }
 function tab(d) { $('tabS').setAttribute('aria-selected', String(!d)); $('tabD').setAttribute('aria-selected', String(d)); $('pS').classList.toggle('hid', d); $('pD').classList.toggle('hid', !d); }
 
 $('tabS').onclick = () => tab(false); $('tabD').onclick = () => tab(true);
 $('chiudi').onclick = chiudi;
 $('chiudiCass').onclick = () => { aperto = null; $('cerca').value = ''; disegna(); };
 $('aggiorna').onclick = scarica;
-$('cerca').addEventListener('input', () => { aperto = null; if (corrente != null) chiudi(); else disegna(); });   // 0.3.8: scrivendo da dentro un faldone si torna allo schedario coi risultati
+$('cerca').addEventListener('input', () => { if (corrente != null) faldone(corrente, true); else { aperto = null; disegna(); } });   // 0.3.9: dentro un faldone si cerca nella cartella
 document.querySelector('.schede').onclick = e => { const b = e.target.closest('button'); if (!b) return; filtro = b.dataset.f; quanti = 40; disegna(); };
 $('piu').onclick = () => { quanti += 40; disegna(); };
 document.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return;
