@@ -9,9 +9,9 @@
 <link rel="icon" href="icona-192.png">
 <meta name="theme-color" content="#55645d">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=Rye&display=swap" rel="stylesheet">
 <style>
-/* BedoMaxSchedario 0.4.2 - schedario dei condomini per le postazioni dell'ufficio (Montanari Sicurcalor).
+/* BedoMaxSchedario 0.4.3 - schedario dei condomini per le postazioni dell'ufficio (Montanari Sicurcalor).
    Aspetto: la cassettiera di metallo dell'ufficio, cartelle manila, faldoni (dalla pagina di prova schedario.html).
    Dati: cloud BedoMax. Accesso: QR dell'ufficio "BMCLOUD1|nome|email|password", dispositivo attivo segnato "ufficio". */
 :root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#16191a);--ink:light-dark(#1d2221,#e9ece9);--mute:light-dark(#5e6662,#9aa39f);--line:light-dark(#d9d3c6,#2d3331);--card:light-dark(#fffdf8,#202524);--metal:light-dark(#55645d,#3e4a45);--metal2:light-dark(#6c7c74,#4d5b55);--manila:#e6c47a;--manila2:#d8b062;--red:#c8372d;--ok:#3f7d52;--warn:#c98a12}
@@ -50,7 +50,7 @@ a{color:inherit}
 /* 0.4.1 (BEDO 11/12/2026: "apri un po' di piu' i cassetti che si intravedano le schede dentro"): corsa piu' lunga e, tra il vano e il
    frontale, la vasca con le cartelline manila in fila (::before, cresce mentre il cassetto esce). */
 .cassetto.esce{z-index:3;pointer-events:none;animation:avanti .75s cubic-bezier(.25,.7,.3,1) forwards}
-@keyframes avanti{from{transform:none}to{transform:translateY(50px) scale(1.12);box-shadow:inset 0 0 0 2px #35200f,inset 0 0 0 6px rgba(255,210,155,.13),inset 0 0 0 7px rgba(30,14,5,.45),inset 0 3px 0 rgba(255,225,185,.22),inset 0 -5px 8px rgba(0,0,0,.32),0 30px 30px -8px rgba(0,0,0,.7)}}
+@keyframes avanti{from{transform:none}to{transform:translateY(50px) scale(1.12);box-shadow:inset 0 0 0 2px #2a1b0f,inset 0 0 20px rgba(28,14,5,.6),inset 0 2px 0 rgba(255,236,205,.2),inset 0 -4px 6px rgba(0,0,0,.3),0 30px 30px -8px rgba(0,0,0,.7)}}
 .cassetto.esce::before{content:"";position:absolute;left:3%;right:3%;bottom:100%;height:0;border:solid #7d8d85;border-width:0 5px;border-radius:3px 3px 0 0;
   background:repeating-linear-gradient(180deg,#fbf8f0 0 2px,#e6c47a 2px 7px,#a9823f 7px 8px,#1f2523 8px 11px);box-shadow:inset 0 12px 12px rgba(0,0,0,.6);animation:vano .75s cubic-bezier(.25,.7,.3,1) forwards}
 @keyframes vano{from{height:0}to{height:46px}}
@@ -85,23 +85,29 @@ a{color:inherit}
 .cartella:last-child{height:76px}
 .frontale{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;min-height:92px;padding:14px 10px 12px;border:0;border-radius:0 0 6px 6px;background:linear-gradient(180deg,#8b9b93,#64736c);box-shadow:inset 0 2px 0 rgba(255,255,255,.4),inset 0 -3px 0 rgba(0,0,0,.2),0 10px 14px -6px rgba(0,0,0,.5);color:#1d2221;position:relative}
 .vuoto{color:#c9d0cc;padding:6px}
-/* 0.4.2 (BEDO 11/12/2026: "fai i cassetti di legno antico"): cassettiera e frontali in noce antico con venatura, specchiatura incassata,
-   maniglia a conchiglia e portaetichetta in ottone, cartellino di carta ingiallita. Solo aspetto. */
-.mobile{background:linear-gradient(180deg,#5b3a21,#3d2512);box-shadow:inset 0 2px 0 rgba(255,220,170,.2),inset 0 0 0 3px #2a180b,0 18px 0 -10px rgba(0,0,0,.3)}
-.mobile::after{background:#22130a}
+/* 0.4.3 (BEDO 11/12/2026: "invecchia i cassetti tipo far west"; prima, 0.4.2, "legno antico"): assi grezze schiarite dal sole con venatura
+   ruvida, nodi, fessura tra le due assi, chiodi negli angoli, bordi sporchi; maniglia di ferro battuto, cartellino di carta vecchia in
+   cornice di latta, scritta da saloon (carattere Rye). Solo aspetto: tolto questo blocco la cassettiera torna di metallo. */
+.mobile{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.22 0.009' numOctaves='4' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 .08 0 0 0 0 .04 0 0 0 0 .01 1.9 0 0 0 -.5'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(180deg,#5a4330,#3b2a1b);box-shadow:inset 0 2px 0 rgba(255,230,190,.16),inset 0 0 0 3px #23160c,inset 0 0 26px rgba(0,0,0,.45),0 18px 0 -10px rgba(0,0,0,.3)}
+.mobile::after{background:#1e130a}
 .cassetto,.frontale{color:#2a1a0c;background:
-  repeating-linear-gradient(179.3deg,transparent 0 6px,rgba(38,18,6,.20) 6px 7px,rgba(255,205,150,.07) 7px 12px,rgba(38,18,6,.12) 12px 13px,transparent 13px 21px,rgba(38,18,6,.16) 21px 22px,transparent 22px 31px),
-  radial-gradient(90% 70% at 28% 35%,rgba(255,195,125,.20),transparent 62%),
-  radial-gradient(70% 60% at 80% 75%,rgba(40,18,6,.22),transparent 65%),
-  linear-gradient(180deg,#8f5d35,#6f4425 55%,#593419);
-  box-shadow:inset 0 0 0 2px #35200f,inset 0 0 0 6px rgba(255,210,155,.13),inset 0 0 0 7px rgba(30,14,5,.45),inset 0 3px 0 rgba(255,225,185,.22),inset 0 -5px 8px rgba(0,0,0,.32)}
-.frontale{box-shadow:inset 0 0 0 2px #35200f,inset 0 0 0 6px rgba(255,210,155,.13),inset 0 0 0 7px rgba(30,14,5,.45),inset 0 3px 0 rgba(255,225,185,.22),inset 0 -5px 8px rgba(0,0,0,.32),0 10px 14px -6px rgba(0,0,0,.55)}
-.cassetto[aria-expanded=true]{background:#1b1109;box-shadow:inset 0 0 0 2px #35200f,inset 0 12px 18px rgba(0,0,0,.75)}
-.etichetta{background:linear-gradient(180deg,#f6ecd0,#e9d9b0);border:3px solid #b3913f;border-radius:2px;box-shadow:inset 0 0 0 1px #6d5420,0 0 0 1px #5e4718,0 2px 3px rgba(0,0,0,.45)}
-.etichetta b{color:#2a1a0c}.etichetta span{color:#5a4526}
-.maniglia{width:44%;height:15px;border-radius:3px 3px 10px 10px;background:linear-gradient(180deg,#ecd07c,#b08a32 55%,#6c5216);box-shadow:0 3px 4px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 2px rgba(60,40,5,.5)}
-.vasca{border-color:#5a3519}
-.cassetto.esce::before{border-color:#5a3519}
+  radial-gradient(circle at 13px 13px,#17100a 0 2.6px,rgba(255,235,200,.3) 2.7px 3.5px,transparent 3.8px),
+  radial-gradient(circle at calc(100% - 13px) 13px,#17100a 0 2.6px,rgba(255,235,200,.3) 2.7px 3.5px,transparent 3.8px),
+  radial-gradient(circle at 13px calc(100% - 13px),#17100a 0 2.6px,rgba(255,235,200,.3) 2.7px 3.5px,transparent 3.8px),
+  radial-gradient(circle at calc(100% - 13px) calc(100% - 13px),#17100a 0 2.6px,rgba(255,235,200,.3) 2.7px 3.5px,transparent 3.8px),
+  radial-gradient(ellipse 26px 10px at 80% 24%,rgba(30,16,6,.7),rgba(30,16,6,.28) 55%,transparent 72%),
+  radial-gradient(ellipse 15px 6px at 14% 74%,rgba(30,16,6,.6),rgba(30,16,6,.2) 55%,transparent 72%),
+  linear-gradient(180deg,transparent 0 53%,rgba(16,8,3,.75) 53% 55%,rgba(255,232,195,.16) 55% 56.5%,transparent 56.5%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006 0.24' numOctaves='5' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 .13 0 0 0 0 .07 0 0 0 0 .02 2.3 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+  linear-gradient(180deg,#a98a66,#8e6f4d 50%,#775a3b);
+  box-shadow:inset 0 0 0 2px #2a1b0f,inset 0 0 20px rgba(28,14,5,.6),inset 0 2px 0 rgba(255,236,205,.2),inset 0 -4px 6px rgba(0,0,0,.3)}
+.frontale{box-shadow:inset 0 0 0 2px #2a1b0f,inset 0 0 20px rgba(28,14,5,.6),inset 0 2px 0 rgba(255,236,205,.2),inset 0 -4px 6px rgba(0,0,0,.3),0 10px 14px -6px rgba(0,0,0,.55)}
+.cassetto[aria-expanded=true]{background:#150d06;box-shadow:inset 0 0 0 2px #2a1b0f,inset 0 12px 18px rgba(0,0,0,.8)}
+.etichetta{background:radial-gradient(ellipse 60% 50% at 85% 85%,rgba(120,80,30,.28),transparent 70%),radial-gradient(ellipse 40% 40% at 10% 15%,rgba(120,80,30,.2),transparent 70%),linear-gradient(180deg,#ead9ae,#d9c392);border:3px solid #4f4034;border-radius:1px;box-shadow:inset 0 0 0 1px rgba(60,35,10,.55),inset 0 0 8px rgba(90,55,15,.35),0 0 0 1px #1d1510,0 2px 3px rgba(0,0,0,.5)}
+.etichetta b{font-family:Rye,"Barlow Condensed",serif;font-weight:400;font-size:21px;letter-spacing:.02em;color:#2b1a0b}.etichetta span{color:#4f3a1e}
+.maniglia{width:42%;height:13px;border-radius:2px;background:linear-gradient(180deg,#5b554f,#2a2623 45%,#141210);box-shadow:0 3px 4px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.28),-7px 0 0 -2px #1b1815,7px 0 0 -2px #1b1815}
+.vasca{border-color:#5d472f}
+.cassetto.esce::before{border-color:#5d472f}
 .vuoto{color:#ecd9bd}
 
 .registro{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 16px 8px;align-self:start}
@@ -301,7 +307,7 @@ body{overflow:hidden}
 <script src="zxing-reader.js"></script>
 <script>
 'use strict';
-const VERSIONE = '0.4.2';   // 0.3.4 (BEDO 10/12/2026): tolto del tutto il tasto "Esci" (toglieva l'accesso e faceva richiedere il QR)
+const VERSIONE = '0.4.3';   // 0.3.4 (BEDO 10/12/2026): tolto del tutto il tasto "Esci" (toglieva l'accesso e faceva richiedere il QR)
 // BEDO 09/12/2026: "serve sempre a tutto schermo". Aperto dall'icona (finestra propria) si allarga da solo a tutto lo schermo;
 // in una scheda normale del browser questi comandi non fanno niente.
 function tuttoSchermo() { try { if (window.outerWidth < screen.availWidth - 8 || window.outerHeight < screen.availHeight - 8) { window.moveTo(screen.availLeft || 0, screen.availTop || 0); window.resizeTo(screen.availWidth, screen.availHeight); } } catch (e) {} }
