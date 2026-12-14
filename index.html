@@ -216,6 +216,11 @@ body{overflow:hidden}
 #pS::before{content:"Segnalazioni e foto"}
 #pD::before{content:"Documenti e scadenze"}
 }
+/* 0.5.0 (BEDO 14/12/2026): solo documenti e scadenze */
+#pS,.ftabs{display:none!important}
+#pD{display:block!important;border-left:0!important}
+.fbody{grid-template-columns:minmax(0,1fr)!important}
+#pD::before{content:"Documenti e scadenze"}
 </style>
 </head>
 <body>
@@ -256,10 +261,7 @@ body{overflow:hidden}
 <section class="registro" aria-label="Indice">
 <h2 style="font-size:28px">Indice generale</h2>
 <div class="schede" role="group" aria-label="Filtro">
-<button type="button" data-f="nuove" aria-pressed="true">Nuove</button>
-<button type="button" data-f="incorso" aria-pressed="false">In corso</button>
-<button type="button" data-f="chiuse" aria-pressed="false">Chiuse</button>
-<button type="button" data-f="scadenze" aria-pressed="false">Scadenze documenti</button>
+<button type="button" data-f="scadenze" aria-pressed="true">Scadenze documenti</button>
 </div>
 <ul class="righe" id="righe"></ul>
 <button type="button" class="piu hid" id="piu">Mostra altre</button>
@@ -307,7 +309,8 @@ body{overflow:hidden}
 <script src="zxing-reader.js"></script>
 <script>
 'use strict';
-const VERSIONE = '0.4.3';   // 0.3.4 (BEDO 10/12/2026): tolto del tutto il tasto "Esci" (toglieva l'accesso e faceva richiedere il QR)
+const VERSIONE = '0.5.0';   // 0.5.0 (BEDO 14/12/2026 "togli il discorso segnalazioni da schedario"): niente segnalazioni nello schedario, solo documenti e scadenze; le segnalazioni stanno nella lista Segnalazioni del planner
+// era:   // 0.3.4 (BEDO 10/12/2026): tolto del tutto il tasto "Esci" (toglieva l'accesso e faceva richiedere il QR)
 // BEDO 09/12/2026: "serve sempre a tutto schermo". Aperto dall'icona (finestra propria) si allarga da solo a tutto lo schermo;
 // in una scheda normale del browser questi comandi non fanno niente.
 function tuttoSchermo() { try { if (window.outerWidth < screen.availWidth - 8 || window.outerHeight < screen.availHeight - 8) { window.moveTo(screen.availLeft || 0, screen.availTop || 0); window.resizeTo(screen.availWidth, screen.availHeight); } } catch (e) {} }
@@ -327,7 +330,7 @@ const mem = {
 };
 let cfg = mem.get('cfg', null);            // {dispositivo, cloud:{email,pw}}
 let disp = null, faldoni = [], segn = [], docs = [], tecnici = [];
-let filtro = 'nuove', quanti = 40, aperto = null, corrente = null;
+let filtro = 'scadenze', quanti = 40, aperto = null, corrente = null;
 const perId = new Map(), firme = new Map();   // faldone per id; percorso -> {url, scade}
 
 /* ---------- cloud BedoMax ---------- */
@@ -450,7 +453,7 @@ function iter(s) {
 
 function disegna() {
   const dav = segn.filter(s => s.stato === 'nuova'), cors = segn.filter(inCorso);
-  const perC = {}; for (const s of dav.concat(cors.filter(ferma))) perC[s.faldone_id] = (perC[s.faldone_id] || 0) + 1;
+  const perC = {};   // 0.5.0: niente conteggio segnalazioni sui faldoni
   const docC = {}; for (const d of docs) docC[d.faldone_id] = (docC[d.faldone_id] || 0) + 1;
   const q = norm($('cerca').value);
   const lista = faldoni.filter(c => !q || c.chiave.includes(q) || norm(c.indirizzo).includes(q));
@@ -478,7 +481,7 @@ function disegna() {
     // cartelline sospese: cavalierino col nome sfalsato su 4 posizioni, sul bordo della cartellina indirizzo e documenti
     $('cartelle').innerHTML = g.items.map((c, i) => `<button type="button" class="cartella" data-k="${c.id}" style="--p:${i % 2}" title="${esc(c.nome + (c.indirizzo ? ' - ' + c.indirizzo : ''))}"><span class="gancio sx"></span><span class="gancio dx"></span><span class="foglio"><small>${esc([docC[c.id] ? docC[c.id] + ' documenti' : ''].filter(Boolean).join(' · ') || ' ')}</small></span><span class="linguetta">${esc(c.nome)}${c.indirizzo ? `<i>${esc(c.indirizzo)}</i>` : ''}</span>${perC[c.id] ? `<span class="bollino" title="Segnalazioni nuove o ferme">${perC[c.id]}</span>` : ''}</button>`).join('');
   }
-  $('stato').textContent = `${faldoni.length} faldoni · ${dav.length} segnalazioni nuove · ${cors.length} in corso (${cors.filter(ferma).length} ferme da ${GIORNI_FERMA} giorni o più) · ${docs.filter(d => d.scadenza && giorni(d.scadenza) <= 60).length} scadenze entro 60 giorni` + (disp ? ' · postazione ' + disp.nome : '');
+  $('stato').textContent = `${faldoni.length} faldoni · ${docs.filter(d => d.scadenza && giorni(d.scadenza) <= 60).length} scadenze entro 60 giorni` + (disp ? ' · postazione ' + disp.nome : '');
   registro();
   if (corrente != null) faldone(corrente, true);
 }
@@ -486,7 +489,6 @@ function disegna() {
 function registro() {
   document.querySelectorAll('.schede button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === filtro)));
   const ul = $('righe'), nomeF = id => (perId.get(id) || {}).nome || 'faldone ' + id, nFerme = segn.filter(ferma).length;
-  document.querySelector('.schede [data-f=incorso]').textContent = 'In corso' + (nFerme ? ' · ' + nFerme + ' ferme' : '');
   if (filtro === 'scadenze') {
     const ds = docs.filter(d => d.scadenza).sort((a, b) => a.scadenza.localeCompare(b.scadenza));
     ul.innerHTML = ds.length ? ds.map(d => `<li class="riga"><span class="d">${esc(itData(d.scadenza))}</span><span><button type="button" class="c" data-k="${d.faldone_id}" data-tab="d">${esc(nomeF(d.faldone_id))}</button><div class="t">${esc(d.titolo || d.tipo)}</div><div class="chi">${esc(d.tipo)}</div></span><span>${timbro(giorni(d.scadenza))}</span></li>`).join('')
@@ -513,7 +515,7 @@ function faldone(id, ridisegna) {
   const segsT = segn.filter(s => s.faldone_id === id), dsT = docs.filter(d => d.faldone_id === id);
   const segs = q ? segsT.filter(s => nq([itData(s.data), s.tecnico, s.stato_da].concat(s.voci.map(v => (v.dato || '') + ' ' + (v.valore || '')), s.foto.map(v => v.didascalia), (s.passi || []).map(p => (p.esito || '') + ' ' + (p.nota || ''))).join(' ')).includes(q)) : segsT;
   const ds = q ? dsT.filter(d => nq([d.titolo, d.tipo, d.nome_file, d.messo_da, d.data_doc ? itData(d.data_doc) : '', d.scadenza ? itData(d.scadenza) : ''].join(' ')).includes(q)) : dsT;
-  $('fNum').innerHTML = `<span>${segs.length} segnalazioni</span><span>${segs.reduce((a, s) => a + s.foto.length, 0)} foto</span><span>${ds.length} documenti</span>`;
+  $('fNum').innerHTML = `<span>${ds.length} documenti</span>`;
   $('pS').innerHTML = segs.length ? segs.map(s => `<article class="seg"><header><h3>${esc(itData(s.data))} · ${esc(s.tecnico)}</h3>${timbroStato(s)}${inCorso(s) ? `<span class="muted" style="font-size:14px">${esc(s.stato_da)} · <b class="${ferma(s) ? 't-red' : ''}">ferma da ${fermaDa(s)} gg</b></span>` : ''}</header>
 <ul>${s.voci.map(v => `<li>${v.dato && v.dato !== 'altro' ? '<b>' + esc(v.dato) + ':</b> ' : ''}${esc(v.valore)}</li>`).join('')}</ul>
 ${s.foto.length ? `<div class="foto">${s.foto.map(v => `<a data-p="${esc(v.percorso)}" target="_blank" rel="noopener"><img data-p="${esc(v.percorso)}" alt="${esc(v.didascalia)}" loading="lazy"><span>${esc(v.didascalia)}</span></a>`).join('')}</div>` : ''}${iter(s)}</article>`).join('')
