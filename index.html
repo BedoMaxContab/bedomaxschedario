@@ -275,7 +275,7 @@ body{overflow:hidden}
 <button type="button" data-f="documenti" aria-pressed="false">Cerca per documento</button>
 </div>
 <div class="cdoc hid" id="cdoc">
-<div class="tasti" id="qTipo" role="group" aria-label="Documento"><button type="button" data-v="Certificato VVF / CPI / SCIA antincendio|VVF|CPI|SCIA|ANTINCENDIO|VIGILI DEL FUOCO" aria-pressed="false">VVF</button><button type="button" data-v="INAIL (denuncia, verifica periodica)|INAIL|ISPESL" aria-pressed="false">INAIL</button><button type="button" data-v="Libretto di impianto|LIBRETTO" aria-pressed="false">Libretto</button><button type="button" data-v="Dichiarazione di conformita'|CONFORMITA|DICO|DI.CO" aria-pressed="false">Conformità</button><button type="button" data-v="Analisi di combustione / rapporto di efficienza|ANALISI|COMBUSTIONE|EFFICIENZA" aria-pressed="false">Analisi combustione</button><button type="button" data-v="Contratto / incarico terzo responsabile|CONTRATTO|TERZO RESPONSABILE" aria-pressed="false">Contratto</button><button type="button" data-v="Verbale / relazione|VERBALE|RELAZIONE" aria-pressed="false">Verbale</button><button type="button" data-v="Planimetria / schema|PLANIMETRIA|SCHEMA" aria-pressed="false">Planimetria</button></div>
+<div class="tasti" id="qTipo" role="group" aria-label="Documento"><button type="button" data-v="Certificato VVF / CPI / SCIA antincendio|VVF|CPI|SCIA|ANTINCENDIO|VIGILI DEL FUOCO" aria-pressed="false">VVF</button><button type="button" data-v="INAIL (denuncia, verifica periodica)|INAIL|ISPESL" aria-pressed="false">INAIL</button><button type="button" data-v="Libretto di impianto|LIBRETTO" aria-pressed="false">Libretto</button><button type="button" data-v="Dichiarazione di conformita'|CONFORMITA|DICO|DI.CO" aria-pressed="false">Conformità</button><button type="button" data-v="Analisi di combustione / rapporto di efficienza|ANALISI|COMBUSTIONE|EFFICIENZA" aria-pressed="false">Analisi combustione</button><button type="button" data-v="Contratto / incarico terzo responsabile|CONTRATTO|TERZO RESPONSABILE" aria-pressed="false">Contratto</button><button type="button" data-v="#firmati" aria-pressed="false">Contratti firmati</button><button type="button" data-v="#nonfirmati" aria-pressed="false">Contratti NON firmati</button><button type="button" data-v="Verbale / relazione|VERBALE|RELAZIONE" aria-pressed="false">Verbale</button><button type="button" data-v="Planimetria / schema|PLANIMETRIA|SCHEMA" aria-pressed="false">Planimetria</button></div>
 <label>oppure scrivi<input id="qTesto" type="search" placeholder="es. INAIL, libretto, VVF" autocomplete="off"></label>
 <div class="chiq" role="group" aria-label="Chi"><button type="button" data-q="si" aria-pressed="true">Chi ce l'ha</button><button type="button" data-q="no" aria-pressed="false">A chi manca</button></div>
 </div>
@@ -325,7 +325,8 @@ body{overflow:hidden}
 <script src="zxing-reader.js"></script>
 <script>
 'use strict';
-const VERSIONE = '0.6.1';   // 0.6.1 (BEDO 14/12): tasti al posto della tendina. 0.6.0 (BEDO 14/12/2026): 'Cerca per documento' nell'Indice: chi ha INAIL / libretto / VVF... e a chi manca
+const VERSIONE = '0.6.2';   // 0.6.2 (BEDO 16/12/2026 'metti tutti i contratti nello schedario con evidenza firmati e non firmati'): timbro FIRMATO / NON FIRMATO sui contratti e tasti 'Contratti firmati' / 'Contratti NON firmati' in Cerca per documento.
+const VERSIONE_06_1 = '0.6.1';   // 0.6.1 (BEDO 14/12): tasti al posto della tendina. 0.6.0 (BEDO 14/12/2026): 'Cerca per documento' nell'Indice: chi ha INAIL / libretto / VVF... e a chi manca
 const VERSIONE_PRIMA = '0.5.0';   // 0.5.0 (BEDO 14/12/2026 "togli il discorso segnalazioni da schedario"): niente segnalazioni nello schedario, solo documenti e scadenze; le segnalazioni stanno nella lista Segnalazioni del planner
 // era:   // 0.3.4 (BEDO 10/12/2026): tolto del tutto il tasto "Esci" (toglieva l'accesso e faceva richiedere il QR)
 // BEDO 09/12/2026: "serve sempre a tutto schermo". Aperto dall'icona (finestra propria) si allarga da solo a tutto lo schermo;
@@ -439,6 +440,10 @@ const etiStato = s => s.stato === 'chiusa' ? 'Chiusa: ' + (s.esito || '') : (STA
 const fermaDa = s => s.stato_il ? Math.max(0, Math.floor((Date.now() - new Date(s.stato_il)) / 864e5)) : 0;
 const GIORNI_FERMA = 7, ferma = s => inCorso(s) && fermaDa(s) >= GIORNI_FERMA;   // BEDO 09/12/2026: dopo 7 giorni torna in evidenza
 const oraIt = t => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleString('it-IT', {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'}); };
+const eContr = d => /^Contratto/.test(d.tipo || '');
+const nonFirm = d => /NON\s+FIRMATO/i.test((d.titolo || '') + ' ' + (d.nome_file || ''));
+const siFirm = d => !nonFirm(d) && /FIRMATO/i.test((d.titolo || '') + ' ' + (d.nome_file || ''));
+const statoFirma = d => !eContr(d) ? '' : nonFirm(d) ? ' <span class="timbro t-red">NON FIRMATO</span>' : siFirm(d) ? ' <span class="timbro t-ok">FIRMATO</span>' : '';
 const timbroStato = s => s.stato === 'nuova' ? '<span class="timbro t-red">Nuova</span>' : `<span class="timbro ${s.stato === 'chiusa' ? 't-ok' : 't-warn'}">${esc(etiStato(s))}</span>`;
 /* "Crea buono" (BEDO 09/12/2026): il PC Claude crea l'appuntamento nel planner e chiede a GAT di aprire la chiamata */
 function statoBuoni(s) {
@@ -530,8 +535,10 @@ function cercaDoc(ul, nomeF) {
   document.querySelectorAll('#qTipo button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === selQ)));
   document.querySelectorAll('.chiq button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.q === chiQ)));
   if (!sel && !testo) { ul.innerHTML = '<li class="riga muted" style="display:block">Premi un documento (o scrivi una parola) e poi «Chi ce l\'ha» o «A chi manca».</li>'; return; }
-  const parti = sel ? sel.split('|') : [], tipoEsatto = parti[0] || '', parole = parti.slice(1).map(norm).filter(Boolean);
+  const parti = sel && sel[0] !== '#' ? sel.split('|') : [], tipoEsatto = parti[0] || '', parole = parti.slice(1).map(norm).filter(Boolean);
   const va = d => {
+    if (sel === '#firmati') return eContr(d) && siFirm(d);
+    if (sel === '#nonfirmati') return eContr(d) && nonFirm(d);
     if (tipoEsatto && d.tipo === tipoEsatto) return true;
     const t = ' ' + norm([d.tipo, d.titolo, d.nome_file].join(' ')) + ' ';
     if (testo) return t.includes(testo);
@@ -543,7 +550,7 @@ function cercaDoc(ul, nomeF) {
     const ids = [...perF.keys()].sort((a, b) => nomeF(a).localeCompare(nomeF(b)));
     const testa = `<li class="riga muted" style="display:block"><b>${ids.length}</b> condomini su ${faldoni.length} hanno ${esc(cosa)}.</li>`;
     ul.innerHTML = testa + ids.map(id => { const ds = perF.get(id).sort((a, b) => String(a.scadenza || '9999').localeCompare(String(b.scadenza || '9999'))), sc = ds.find(d => d.scadenza);
-      return `<li class="riga"><span class="d">${sc ? esc(itData(sc.scadenza)) : ''}</span><span><button type="button" class="c" data-k="${id}" data-tab="d">${esc(nomeF(id))}</button>${ds.map(d => `<div class="t">${esc(d.titolo || d.tipo)}${d.data_doc ? ' · del ' + esc(itData(d.data_doc)) : ''}${d.scadenza ? ' · scade il ' + esc(itData(d.scadenza)) : ''}</div>`).join('')}</span><span>${sc ? timbro(giorni(sc.scadenza)) : ''}</span></li>`; }).join('');
+      return `<li class="riga"><span class="d">${sc ? esc(itData(sc.scadenza)) : ''}</span><span><button type="button" class="c" data-k="${id}" data-tab="d">${esc(nomeF(id))}</button>${ds.map(d => `<div class="t">${esc(d.titolo || d.tipo)}${statoFirma(d)}${d.data_doc ? ' · del ' + esc(itData(d.data_doc)) : ''}${d.scadenza ? ' · scade il ' + esc(itData(d.scadenza)) : ''}</div>`).join('')}</span><span>${sc ? timbro(giorni(sc.scadenza)) : ''}</span></li>`; }).join('');
   } else {
     const man = faldoni.filter(c => !perF.has(c.id));
     const testa = `<li class="riga muted" style="display:block"><b>${man.length}</b> condomini su ${faldoni.length} non hanno ${esc(cosa)} nello schedario.</li>`;
@@ -573,7 +580,7 @@ ${s.foto.length ? `<div class="foto">${s.foto.map(v => `<a data-p="${esc(v.perco
     : q ? '<p class="muted">Nessuna segnalazione di questa cartella contiene «' + esc($('cerca').value.trim()) + '».</p>'
     : '<p class="muted">Nessuna segnalazione dei tecnici per questo condominio. Arrivano qui da sole quando un tecnico scrive o manda una foto dall\'app.</p>';
   const ord = ds.slice().sort((a, b) => String(a.tipo).localeCompare(String(b.tipo)) || String(b.data_doc || '').localeCompare(String(a.data_doc || '')));
-  $('docs').innerHTML = ord.length ? ord.map(d => `<div class="doc"><div><b>${esc(d.titolo || d.tipo)}</b><div class="muted" style="font-size:14px">${esc(d.tipo)}${d.data_doc ? ' · del ' + esc(itData(d.data_doc)) : ''}${d.scadenza ? ' · scade il ' + esc(itData(d.scadenza)) : ''} · messo da ${esc(d.messo_da || 'ufficio')}</div></div>
+  $('docs').innerHTML = ord.length ? ord.map(d => `<div class="doc"><div><b>${esc(d.titolo || d.tipo)}</b>${statoFirma(d)}<div class="muted" style="font-size:14px">${esc(d.tipo)}${d.data_doc ? ' · del ' + esc(itData(d.data_doc)) : ''}${d.scadenza ? ' · scade il ' + esc(itData(d.scadenza)) : ''} · messo da ${esc(d.messo_da || 'ufficio')}</div></div>
 <div class="az">${d.scadenza ? timbro(giorni(d.scadenza)) : ''}<button type="button" data-a="${esc(d.id)}" style="min-height:38px;font-size:14px">Apri</button><button type="button" data-x="${esc(d.id)}" style="min-height:38px;font-size:14px">Togli</button></div></div>`).join('')
     : q ? '<p class="muted">Nessun documento di questa cartella contiene «' + esc($('cerca').value.trim()) + '».</p>'
     : '<p class="muted">Nessun documento. Aggiungi qui sotto certificato VVF, INAIL, libretto, contratti: con la scadenza compaiono anche nell\'elenco Scadenze.</p>';
