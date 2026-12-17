@@ -157,7 +157,7 @@ a{color:inherit}
 .ftabs button{border-radius:8px 8px 0 0;border-bottom:0;min-height:42px;background:var(--bg)}
 .ftabs button[aria-selected=true]{background:var(--manila);color:#2a2418;border-color:var(--manila2)}
 .fbody{background:var(--card);border:1px solid var(--line);border-top:0;border-radius:0 0 8px 8px;padding:18px}
-@media(max-width:600px){.fhead{grid-template-columns:auto minmax(0,1fr)}.fhead>button{grid-column:1/-1}.dorso{width:44px;height:110px}.dorso::before{left:8px;right:8px;height:50px}.dorso::after{left:12px}}
+@media(max-width:600px){.fhead{grid-template-columns:auto minmax(0,1fr)}.fhead>button,.fhead>.fbott{grid-column:1/-1}.dorso{width:44px;height:110px}.dorso::before{left:8px;right:8px;height:50px}.dorso::after{left:12px}}
 .seg{border-left:4px solid var(--manila2);padding:4px 0 4px 14px;margin:0 0 20px}
 .seg header{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
 .seg h3{font-size:20px}
@@ -288,7 +288,7 @@ body{overflow:hidden}
 <div class="fhead">
 <div class="dorso" aria-hidden="true"></div>
 <div><h2 id="fNome"></h2><div class="ind" id="fInd"></div><div class="fnum" id="fNum"></div></div>
-<button type="button" id="chiudi">← Torna allo schedario</button>
+<div class="fbott" style="display:grid;gap:8px"><button type="button" id="chiudi">← Torna allo schedario</button><button type="button" id="modA">Modifica dati del condominio</button></div>
 </div>
 <div class="ftabs" role="tablist">
 <button type="button" role="tab" id="tabS" aria-selected="true">Segnalazioni e foto</button>
@@ -314,6 +314,21 @@ body{overflow:hidden}
 </main>
 </div>
 
+<div class="dlg hid" id="dlgA"><div style="width:min(560px,100%)">
+<h3 style="font-size:22px">Dati del condominio</h3>
+<p class="muted" style="font-size:13px;margin:0">I dati dei condomini si cambiano SOLO qui: la modifica arriva da sola a Contab, Buoni, Planner e GAT (BEDO 17/12/2026).</p>
+<label class="muted" style="font-size:14px">Nome<input id="aNome" maxlength="80"></label>
+<label class="muted" style="font-size:14px">Indirizzo<input id="aInd" maxlength="200"></label>
+<label class="muted" style="font-size:14px">Amministratore<input id="aAmm" maxlength="80"></label>
+<label class="muted" style="font-size:14px">Codice cliente GAT (della centrale)<input id="aGat" maxlength="10" inputmode="numeric"></label>
+<label class="muted" style="font-size:14px">Codici GAT dei civici (separati da virgola)<input id="aCiv" maxlength="200"></label>
+<label class="muted" style="font-size:14px">Codice catasto impianto (dal libretto)<input id="aCat" maxlength="40"></label>
+<label class="muted" style="font-size:14px">Note<textarea id="aNote" maxlength="1000" rows="3"></textarea></label>
+<div class="muted" style="font-size:13px" id="aUlt"></div>
+<div class="msg" id="aMsg"></div>
+<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" id="aNo">Annulla</button><button type="button" class="salva" id="aOk">Salva</button></div>
+</div></div>
+
 <div class="dlg hid" id="dlgF"><div>
 <h3 style="font-size:22px">Nuovo faldone</h3>
 <label class="muted" style="font-size:14px">Nome del condominio o cliente<input id="nfNome" maxlength="80"></label>
@@ -325,7 +340,8 @@ body{overflow:hidden}
 <script src="zxing-reader.js"></script>
 <script>
 'use strict';
-const VERSIONE = '0.6.2';   // 0.6.2 (BEDO 16/12/2026 'metti tutti i contratti nello schedario con evidenza firmati e non firmati'): timbro FIRMATO / NON FIRMATO sui contratti e tasti 'Contratti firmati' / 'Contratti NON firmati' in Cerca per documento.
+const VERSIONE = '0.7.0';   // 0.7.0 (BEDO 17/12/2026): tasto 'Modifica dati del condominio' (indirizzo, amministratore, codici GAT, catasto, note): l'anagrafica dei condomini si cambia SOLO dallo schedario.
+const VERSIONE_062 = '0.6.2';   // 0.6.2 (BEDO 16/12/2026 'metti tutti i contratti nello schedario con evidenza firmati e non firmati'): timbro FIRMATO / NON FIRMATO sui contratti e tasti 'Contratti firmati' / 'Contratti NON firmati' in Cerca per documento.
 const VERSIONE_06_1 = '0.6.1';   // 0.6.1 (BEDO 14/12): tasti al posto della tendina. 0.6.0 (BEDO 14/12/2026): 'Cerca per documento' nell'Indice: chi ha INAIL / libretto / VVF... e a chi manca
 const VERSIONE_PRIMA = '0.5.0';   // 0.5.0 (BEDO 14/12/2026 "togli il discorso segnalazioni da schedario"): niente segnalazioni nello schedario, solo documenti e scadenze; le segnalazioni stanno nella lista Segnalazioni del planner
 // era:   // 0.3.4 (BEDO 10/12/2026): tolto del tutto il tasto "Esci" (toglieva l'accesso e faceva richiedere il QR)
@@ -404,7 +420,7 @@ async function scarica() {
     if (!d[0].ufficio) { fuori('Questo accesso non è di una postazione dell\'ufficio: lo schedario si apre solo dall\'ufficio.'); return; }
     disp = {id: d[0].id, nome: d[0].nome};
     const [f, s, ft, dc, pa, bu, te] = await Promise.all([
-      sb('GET', 'sched_faldoni?select=id,chiave,nome,indirizzo&order=chiave.asc&limit=5000'),
+      sb('GET', 'sched_faldoni?select=id,chiave,nome,indirizzo,amministratore,codice_gat,codici_civici,codice_catasto,note_anag,anag_da,anag_il&order=chiave.asc&limit=5000'),
       sb('GET', 'sched_segnalazioni?select=id,faldone_id,data,tecnico,ts,voci,vista,vista_da,stato,esito,stato_da,stato_il&order=ts.desc.nullslast&limit=5000'),
       sb('GET', 'sched_foto?select=id,segnalazione_id,percorso,didascalia&limit=20000'),
       sb('GET', 'sched_documenti?tolto=is.false&select=id,faldone_id,tipo,titolo,data_doc,scadenza,percorso,nome_file,messo_da&limit=20000'),
@@ -569,7 +585,7 @@ function faldone(id, ridisegna) {
   $('cerca').placeholder = 'Cerca in questa cartella (segnalazioni e documenti)…';
   const nq = t => String(t || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, ''), q = nq($('cerca').value).trim();
   if (!ridisegna) { $('home').classList.add('hid'); $('fald').classList.remove('hid'); try { history.replaceState(null, '', '#f-' + id); } catch (e) {} window.scrollTo(0, 0); $('dMsg').textContent = ''; }
-  $('fNome').textContent = c.nome; $('fInd').textContent = c.indirizzo || 'Indirizzo non scritto';
+  $('fNome').textContent = c.nome; $('fInd').textContent = [c.indirizzo || 'Indirizzo non scritto', c.amministratore ? 'amm. ' + c.amministratore : '', c.codice_gat ? 'GAT ' + c.codice_gat : ''].filter(Boolean).join(' · ');
   const segsT = segn.filter(s => s.faldone_id === id), dsT = docs.filter(d => d.faldone_id === id);
   const segs = q ? segsT.filter(s => nq([itData(s.data), s.tecnico, s.stato_da].concat(s.voci.map(v => (v.dato || '') + ' ' + (v.valore || '')), s.foto.map(v => v.didascalia), (s.passi || []).map(p => (p.esito || '') + ' ' + (p.nota || ''))).join(' ')).includes(q)) : segsT;
   const ds = q ? dsT.filter(d => nq([d.titolo, d.tipo, d.nome_file, d.messo_da, d.data_doc ? itData(d.data_doc) : '', d.scadenza ? itData(d.scadenza) : ''].join(' ')).includes(q)) : dsT;
@@ -660,7 +676,26 @@ $('nfOk').onclick = async () => { const n = $('nfNome').value.trim(), ind = $('n
     $('dlgF').classList.add('hid'); $('nfNome').value = ''; $('nfInd').value = ''; await scarica(); if (r[0]) { tab(false); faldone(r[0].id); }
   } catch (err) { $('nfMsg').textContent = err.stato === 409 ? 'Questo faldone c\'è già: premi Aggiorna.' : 'Non riuscito: ' + err.message; }
   $('nfOk').disabled = false; };
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('dlgF').classList.add('hid'); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('dlgF').classList.add('hid'); $('dlgA').classList.add('hid'); } });
+
+/* ---------- 0.7.0 (BEDO 17/12/2026): dati del condominio modificabili SOLO dallo schedario ---------- */
+const campiA = {aNome: 'nome', aInd: 'indirizzo', aAmm: 'amministratore', aGat: 'codice_gat', aCiv: 'codici_civici', aCat: 'codice_catasto', aNote: 'note_anag'};
+$('modA').onclick = () => { const c = perId.get(corrente); if (!c) return;
+  for (const [k, v] of Object.entries(campiA)) $(k).value = c[v] || '';
+  $('aUlt').textContent = c.anag_da ? 'Ultima modifica: ' + c.anag_da + (c.anag_il ? ' il ' + new Date(c.anag_il).toLocaleString('it-IT') : '') : '';
+  $('aMsg').textContent = ''; $('dlgA').classList.remove('hid'); $('aInd').focus(); };
+$('aNo').onclick = () => $('dlgA').classList.add('hid');
+$('aOk').onclick = async () => { const c = perId.get(corrente); if (!c) return;
+  const dati = {}; for (const [k, v] of Object.entries(campiA)) { const x = $(k).value.trim(); if (x !== (c[v] || '')) dati[v] = x; }
+  if (!Object.keys(dati).length) { $('dlgA').classList.add('hid'); return; }
+  if ('nome' in dati && !dati.nome) { $('aMsg').textContent = 'Il nome non può essere vuoto.'; return; }
+  if ('codice_gat' in dati && !/^[0-9]{0,10}$/.test(dati.codice_gat)) { $('aMsg').textContent = 'Codice GAT: solo numeri.'; return; }
+  $('aOk').disabled = true; $('aMsg').textContent = 'Salvo…';
+  try { await sb('POST', 'rpc/sched_modifica_anagrafica', {p_faldone: c.id, p_dati: dati});
+    $('dlgA').classList.add('hid'); await scarica(); faldone(c.id, true);
+    avviso('Dati salvati: entro qualche minuto arrivano anche a Contab, Buoni, Planner e GAT.'); setTimeout(() => avviso(''), 8000);
+  } catch (err) { $('aMsg').textContent = 'Non riuscito: ' + err.message; }
+  $('aOk').disabled = false; };
 
 /* ---------- primo accesso (QR dell'ufficio) ---------- */
 function leggiCodice(t) {
